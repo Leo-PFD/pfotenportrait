@@ -37,3 +37,7 @@
 .artwork-mockup[data-finish="framed"] .print-surface img{position:absolute;width:var(--motif-width,67%);height:var(--motif-height,75%);left:var(--motif-left,16.5%);top:var(--motif-top,12.5%);object-fit:cover}
 .artwork-mockup[data-finish="framed"] .print-surface:after{inset:2cqw}
 @media(max-width:760px){.sizes .size{font-size:12px;padding-left:3px;padding-right:3px}.format-note,.quality-note{font-size:11px}}
+
+.size span{display:block}.size-price{font-size:12px;font-weight:600;color:#526250;margin-top:5px}.size.selected .size-price{color:var(--green)}
+.price-block{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:15px 0 11px}.price-block:has(#selection-price:empty){display:none}.price-block strong{font-size:30px;letter-spacing:-1px;color:var(--green);white-space:nowrap}.price-block>span{font-size:12px;line-height:1.5;color:#626c60;flex:1;min-width:220px}
+@media(max-width:760px){.price-block strong{font-size:28px}.price-block{gap:7px}.price-block>span{flex-basis:100%}.size-price{font-size:11px}}

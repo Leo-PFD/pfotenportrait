@@ -86,3 +86,11 @@ Stripe ist noch nicht angebunden. Ein Browser-Payment-Flag wird nicht als Zahlun
 Offizielle Quelle: https://www.prodigi.com/print-api/docs/ und die dort veröffentlichte OpenAPI-Spezifikation.
 
 Die Ableitung erfolgt ausschließlich auf dem Server. Admin- und Webhook-Token verwenden unterschiedliche Kontexte. Der Lieferantenschlüssel selbst wird nie als Admin-Bearer-Token akzeptiert. Eine Schlüsselrotation erfordert die Aktualisierung der Webhook-Subscription und aller bisherigen Dateisignaturen; vor einer Rotation offene Druckaufträge beachten.
+
+## Verkaufspreise
+
+`pricing.config.json` ist die zentrale serverseitige Verkaufspreisliste in ganzen Eurocent. Die öffentliche Katalogantwort enthält nur Endkundenpreise und Konditionen; Einkaufspreise und Margen werden nicht ausgeliefert. 20 % Umsatzsteuer sind in den Produktpreisen enthalten. Versand ist nicht enthalten. Die Landingpage zeigt pro Größe und Auswahl den zugehörigen Produktpreis, jedoch keinen Versandbetrag.
+
+`POST /api/checkout/quote` mit `variantId`, `quantity` (1–10), `shippingAddress` ermittelt Standardversand für AT/DE über Prodigi. Rückgabe: Produktbetrag, separater Versandbetrag, Gesamtbetrag und enthaltene Umsatzsteuer, jeweils in Cent. Kundenseitige Preise werden ignoriert. Der Versandpreis ist der Netto-Standardversand von Prodigi plus die kalkulierten 20 % Umsatzsteuer, ohne zusätzlichen Aufschlag. Lieferanten-Produktkosten bleiben privat. Das Angebot ist unverbindlich (`estimated:true`) und erstellt weder Auftrag noch Zahlung. Vor dem späteren Stripe-Checkout erneut serverseitig abrufen. Andere Länder auf Anfrage; keine stillschweigende Zusage günstiger AT-Tarife für die Schweiz.
+
+Preise wurden am 15.12.2026 mit unverbindlichen Einzelstückangeboten für Wien/Österreich und Berlin/Deutschland kalkuliert. Die derzeitige Preisbasis verwendet auf Wunsch des Betreibers 20 % Umsatzsteuer; eine eventuell künftig abweichende Besteuerung einzelner Lieferländer ist im Checkout vor Freischaltung separat zu konfigurieren.

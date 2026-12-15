@@ -2,7 +2,7 @@ FROM node:24-bookworm-slim
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && mkdir -p /app/data && chown node:node /app/data
-COPY server.mjs catalogue.config.json catalogue.snapshot.json ./
+COPY server.mjs catalogue.config.json catalogue.snapshot.json pricing.config.json ./
 COPY lib ./lib
 COPY index.html style.css app.js ./
 COPY assets ./assets

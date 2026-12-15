@@ -5,6 +5,7 @@ import {readFile,stat} from 'node:fs/promises';
 import {ProdigiClient,ApiError} from './lib/prodigi.mjs';
 import {Catalogue} from './lib/catalogue.mjs';
 import {printCheck} from './lib/print.mjs';
+import {checkoutQuote} from './lib/pricing.mjs';
 import {Store} from './lib/store.mjs';
 import {FulfilmentService} from './lib/service.mjs';
 import {equal,verifyAsset,verifyWebhook,derivedSecret} from './lib/security.mjs';
@@ -30,6 +31,12 @@ export function createApp({env=process.env,client=new ProdigiClient(),store,cata
         if(path.startsWith('/api/admin/')){if(!secret||!equal(req.headers.authorization,'Bearer '+secret))throw new ApiError('Nicht autorisiert.',401,'unauthorized');}
         else if(req.method!=='GET'&&req.headers.origin&&req.headers.origin!==publicUrl&&!(env.NODE_ENV!=='production'&&req.headers.origin==='http://'+req.headers.host))throw new ApiError('Anfrage nicht erlaubt.',403);
         if(path==='/api/catalogue'&&req.method==='GET')return json(res,200,await catalogue.publicCatalogue());
+        if(path==='/api/checkout/quote'&&req.method==='POST'){
+          const input=parse(await body(req));
+          if(!['AT','DE'].includes(input.shippingAddress?.countryCode))throw new ApiError('Versand in dieses Land bitte anfragen.',422);
+          const q=await service.quote({...input,shippingMethod:'standard'});
+          return json(res,200,checkoutQuote(input.variantId,input.quantity||1,q,input.shippingAddress.countryCode));
+        }
         if(path==='/api/print-check'&&req.method==='POST'){
           const b=parse(await body(req));const {variant,product}=await catalogue.selection(b.variantId);return json(res,200,printCheck(b,variant,product.id));
         }

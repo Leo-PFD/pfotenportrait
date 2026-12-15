@@ -8,6 +8,7 @@ import sharp from 'sharp';
 import {createApp} from '../server.mjs';
 import {Catalogue,normalizeVariant} from '../lib/catalogue.mjs';
 import {ProdigiClient} from '../lib/prodigi.mjs';
+import {retailPrice,checkoutQuote} from '../lib/pricing.mjs';
 import {printCheck,preparePrint} from '../lib/print.mjs';
 import {Store} from '../lib/store.mjs';
 import {FulfilmentService} from '../lib/service.mjs';
@@ -67,6 +68,7 @@ test('HTTP endpoints protect supplier writes, private files and supplier callbac
   assert.equal((await fetch(base+'/.env')).status,404);assert.equal((await fetch(base+'/data/fulfilment.sqlite')).status,404);
   assert.equal((await fetch(base+'/api/admin/orders',{method:'POST',body:'{}'})).status,401);
   assert.equal((await fetch(base+'/api/webhooks/prodigi',{method:'POST',body:'{}'})).status,401);
+  const shipping=await fetch(base+'/api/checkout/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({variantId:'GLOBAL-CAN-12X16',unitGrossCents:1,shippingAddress:{line1:'Test',townOrCity:'Wien',postalOrZipCode:'1010',countryCode:'AT'}})});const total=await shipping.json();assert.equal(shipping.status,200);assert.equal(total.unitGrossCents,5990);assert.equal(total.shippingGrossCents,1080);assert.equal('items' in total,false);
   const catalog=await (await fetch(base+'/api/catalogue')).json();assert.equal(catalog.products.length,3);assert.equal(catalog.products[0].variants.length,3);
   const invalid=await fetch(base+'/api/print-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({variantId:'BAD',width:1000,height:1000})});assert.equal(invalid.status,400);
   const q=await fetch(base+'/api/admin/quotes',{method:'POST',headers:{Authorization:'Bearer '+env.ADMIN_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({variantId:'GLOBAL-FAP-12X16',shippingAddress:{line1:'Test',townOrCity:'Wien',postalOrZipCode:'1010',countryCode:'AT'}})});assert.equal(q.status,200);
@@ -106,4 +108,20 @@ test('mismatched aspect ratios fill the complete face without white bands',async
  }
  const q=printCheck({width:1000,height:5000},v,'canvas');assert.equal(q.effectiveDpi,1000);
  const low=printCheck({width:100,height:5000},v,'canvas');assert.equal(low.readyForPrint,false);
+});
+
+test('all nine retail variants use VAT-inclusive prices with shipping excluded',async()=>{
+ const catalogue=await new Catalogue(fakeClient()).publicCatalogue();
+ const prices=catalogue.products.flatMap(p=>p.variants.map(v=>v.retailPrice));
+ assert.equal(prices.length,9);
+ for(const p of prices){assert.ok(Number.isSafeInteger(p.grossCents)&&p.grossCents>0);assert.equal(p.vatRate,0.2);assert.equal(p.shipping.included,false);}
+ assert.throws(()=>retailPrice('not-a-real-variant'));
+});
+test('checkout adds supplier standard postage only, with VAT and authoritative item price',()=>{
+ const q={shippingOptions:[{method:'express',cost:{amount:'20',currency:'EUR'}},{method:'standard',cost:{amount:'10',currency:'EUR'}}],items:{amount:'9999',currency:'EUR'}};
+ const result=checkoutQuote('GLOBAL-CAN-12X16',2,q,'AT');
+ assert.equal(result.unitGrossCents,5990);assert.equal(result.merchandiseGrossCents,11980);assert.equal(result.shippingGrossCents,1200);assert.equal(result.totalGrossCents,13180);assert.equal(result.taxCents,2197);
+ assert.equal(JSON.stringify(result).includes('9999'),false);
+ assert.throws(()=>checkoutQuote('GLOBAL-CAN-12X16',1,q,'CH'));
+ assert.throws(()=>checkoutQuote('GLOBAL-CAN-12X16',1,{shippingOptions:[]},'AT'));
 });

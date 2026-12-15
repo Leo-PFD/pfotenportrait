@@ -60,7 +60,7 @@ document.querySelector('#use-photo').addEventListener('click', async () => {
 
 function updateSelection() {
   document.querySelector('#selection-note').textContent = `Deine Auswahl: ${product} · ${size}`;
-  document.querySelector('#chosen-options').textContent = `${product} · ${size}`;
+  document.querySelector('#chosen-options').textContent = `${product} · ${size}${selectedVariant ? ' · ' + money(selectedVariant.retailPrice) : ''}`;
   updateProductPreview();
 }
 document.querySelectorAll('.product').forEach(button => button.addEventListener('click', () => {
@@ -80,22 +80,26 @@ document.querySelector('.sizes').addEventListener('click', event => {
   updateSelection();
 });
 function currentProduct() { return catalogueData?.products.find(p => p.label === product); }
+function money(price) { return new Intl.NumberFormat('de-AT', {style:'currency',currency:price.currency}).format(price.grossCents / 100); }
 function cm(mm) { return new Intl.NumberFormat('de-AT', {maximumFractionDigits:2}).format(mm / 10); }
 function renderSizes() {
   const container = document.querySelector('.sizes');
   const p = currentProduct();
   container.replaceChildren();
-  if (!p) { selectedVariant = null; return; }
+  if (!p) { selectedVariant = null; renderPrice(); return; }
   selectedVariant = p.variants[Math.min(selectedSizeIndex, p.variants.length - 1)];
   for (const [index, v] of p.variants.entries()) {
     const button = document.createElement('button');
     button.className = 'size' + (v.id === selectedVariant.id ? ' selected' : '');
     button.dataset.variant = v.id; button.dataset.index = index;
     button.setAttribute('aria-pressed', String(v.id === selectedVariant.id));
-    button.textContent = v.physicalLabel;
+    const dimensions = document.createElement('span'); dimensions.textContent = v.physicalLabel;
+    const price = document.createElement('span'); price.className = 'size-price'; price.textContent = money(v.retailPrice);
+    button.append(dimensions, price);
     container.append(button);
   }
   size = selectedVariant.physicalLabel;
+  renderPrice();
   document.querySelector('#product-description').textContent = p.description;
   const a = selectedVariant.printArea;
   document.querySelector('#print-format-note').textContent = p.id === 'framed'
@@ -108,6 +112,11 @@ function renderSizes() {
   mockup.style.setProperty('--motif-left', `${(1 - a.widthMm / selectedVariant.widthMm) * 50}%`);
   mockup.style.setProperty('--motif-top', `${(1 - a.heightMm / selectedVariant.heightMm) * 50}%`);
   updateQuality();
+}
+function renderPrice() {
+  const price = selectedVariant?.retailPrice;
+  document.querySelector('#selection-price').textContent = price ? money(price) : '';
+  document.querySelector('#price-details').textContent = price ? `Inkl. ${Math.round(price.vatRate * 100)} % MwSt. · zzgl. Versand im Bestellvorgang.` : '';
 }
 async function updateQuality() {
   const id = ++qualityRequest;

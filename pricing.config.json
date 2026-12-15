@@ -1,0 +1,25 @@
+{
+  "version": "2026-12-15",
+  "currency": "EUR",
+  "vatRate": 0.2,
+  "shipping": {
+    "included": false,
+    "method": "standard",
+    "quotedAtCheckout": true,
+    "countries": [
+      "AT",
+      "DE"
+    ]
+  },
+  "prices": {
+    "GLOBAL-CAN-12X16": 5990,
+    "GLOBAL-CAN-16X24": 7990,
+    "GLOBAL-CAN-24X32": 11990,
+    "GLOBAL-BOXM-12X16": 8990,
+    "GLOBAL-BOXM-16X24": 11990,
+    "GLOBAL-BOXM-24X32": 16990,
+    "GLOBAL-FAP-12X16": 2990,
+    "GLOBAL-FAP-16X24": 3990,
+    "GLOBAL-FAP-24X32": 5990
+  }
+}
