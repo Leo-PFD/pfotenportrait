@@ -3,7 +3,12 @@ const uploadDialog = document.querySelector('#upload-dialog');
 const infoDialog = document.querySelector('#info-dialog');
 const input = document.querySelector('#dog-photo');
 let product = 'Leinwand';
-let size = '40 × 30 cm';
+let size = 'Größen werden geladen …';
+let catalogueData;
+let selectedVariant;
+let selectedSizeIndex = 0;
+let sourceDimensions = {width:1024,height:1536};
+let qualityRequest = 0;
 let photoUrl;
 let artworkDescription = 'lockiger Hund mit Zahnbürste und Klopapierrolle im Badezimmer';
 const defaultArtwork = 'assets/badezimmer-hund.jpg';
@@ -32,6 +37,8 @@ async function setArtwork(url, description = 'Dein persönliches Hundemotiv') {
   await image.decode();
   if (request !== artworkRequest) return;
   document.querySelector('#product-artwork').src = resolved.href;
+  sourceDimensions = {width:image.naturalWidth,height:image.naturalHeight};
+  updateQuality();
   artworkDescription = description;
   document.querySelector('#reset-artwork').hidden = resolved.href === new URL(defaultArtwork, document.baseURI).href;
   updateProductPreview();
@@ -56,16 +63,81 @@ function updateSelection() {
   document.querySelector('#chosen-options').textContent = `${product} · ${size}`;
   updateProductPreview();
 }
-for (const [selector, key] of [['.product', 'product'], ['.size', 'size']]) {
-  document.querySelectorAll(selector).forEach(button => button.addEventListener('click', () => {
-    document.querySelectorAll(selector).forEach(other => {
-      other.classList.toggle('selected', other === button);
-      other.setAttribute('aria-pressed', String(other === button));
-    });
-    if (key === 'product') product = button.dataset.product;
-    else size = button.dataset.size;
+document.querySelectorAll('.product').forEach(button => button.addEventListener('click', () => {
+  document.querySelectorAll('.product').forEach(other => {
+    other.classList.toggle('selected', other === button);
+    other.setAttribute('aria-pressed', String(other === button));
+  });
+  product = button.dataset.product;
+  renderSizes();
+  updateSelection();
+}));
+document.querySelector('.sizes').addEventListener('click', event => {
+  const button = event.target.closest('[data-variant]');
+  if (!button) return;
+  selectedSizeIndex = Number(button.dataset.index);
+  renderSizes();
+  updateSelection();
+});
+function currentProduct() { return catalogueData?.products.find(p => p.label === product); }
+function cm(mm) { return new Intl.NumberFormat('de-AT', {maximumFractionDigits:2}).format(mm / 10); }
+function renderSizes() {
+  const container = document.querySelector('.sizes');
+  const p = currentProduct();
+  container.replaceChildren();
+  if (!p) { selectedVariant = null; return; }
+  selectedVariant = p.variants[Math.min(selectedSizeIndex, p.variants.length - 1)];
+  for (const [index, v] of p.variants.entries()) {
+    const button = document.createElement('button');
+    button.className = 'size' + (v.id === selectedVariant.id ? ' selected' : '');
+    button.dataset.variant = v.id; button.dataset.index = index;
+    button.setAttribute('aria-pressed', String(v.id === selectedVariant.id));
+    button.textContent = v.physicalLabel;
+    container.append(button);
+  }
+  size = selectedVariant.physicalLabel;
+  document.querySelector('#product-description').textContent = p.description;
+  const a = selectedVariant.printArea;
+  document.querySelector('#print-format-note').textContent = p.id === 'framed'
+    ? `Rahmenformat ${size} · Motivfläche ${cm(a.widthMm)} × ${cm(a.heightMm)} cm, mit weißem Passepartout.`
+    : `Tatsächliches Druckformat: ${size}. Das Motiv bleibt vollständig sichtbar; je nach Format entstehen weiße Ränder.`;
+  const mockup = document.querySelector('.artwork-mockup');
+  mockup.style.aspectRatio = `${selectedVariant.widthMm} / ${selectedVariant.heightMm}`;
+  mockup.style.setProperty('--motif-width', `${a.widthMm / selectedVariant.widthMm * 100}%`);
+  mockup.style.setProperty('--motif-height', `${a.heightMm / selectedVariant.heightMm * 100}%`);
+  mockup.style.setProperty('--motif-left', `${(1 - a.widthMm / selectedVariant.widthMm) * 50}%`);
+  mockup.style.setProperty('--motif-top', `${(1 - a.heightMm / selectedVariant.heightMm) * 50}%`);
+  updateQuality();
+}
+async function updateQuality() {
+  const id = ++qualityRequest;
+  const status = document.querySelector('#print-quality');
+  if (!selectedVariant) return;
+  try {
+    const response = await fetch('/api/print-check', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({variantId:selectedVariant.id,...sourceDimensions})});
+    if (!response.ok) throw new Error();
+    const result = await response.json();
+    if (id !== qualityRequest) return;
+    status.dataset.quality = result.quality;
+    status.textContent = `${result.message} Empfohlen: ${result.recommendedPixels.width.toLocaleString('de-AT')} × ${result.recommendedPixels.height.toLocaleString('de-AT')} Pixel.`;
+  } catch {
+    if (id === qualityRequest) status.textContent = 'Die Auflösung konnte gerade nicht geprüft werden.';
+  }
+}
+async function loadCatalogue() {
+  const note = document.querySelector('#print-format-note');
+  note.textContent = 'Verfügbare Druckformate werden geladen …';
+  document.querySelector('.sizes').replaceChildren();
+  try {
+    const response = await fetch('/api/catalogue');
+    if (!response.ok) throw new Error();
+    catalogueData = await response.json();
+    renderSizes(); updateSelection();
+  } catch {
+    size = 'Derzeit keine Größen verfügbar';
+    note.textContent = 'Die verfügbaren Größen konnten nicht geladen werden. Bitte lade die Seite erneut.';
     updateSelection();
-  }));
+  }
 }
 function openUpload() { updateSelection(); uploadDialog.showModal(); }
 document.querySelector('#upload-open').addEventListener('click', openUpload);
@@ -97,6 +169,8 @@ function selectPhoto(file) {
     photoUrl = candidate;
     document.querySelector('#preview-image').src = candidate;
     document.querySelector('#photo-name').textContent = file.name;
+    sourceDimensions = {width:image.naturalWidth,height:image.naturalHeight};
+    updateQuality();
     document.querySelector('#photo-preview').hidden = false;
     document.querySelector('#drop-zone').hidden = true;
     document.querySelector('#drop-zone').style.display = 'none';
@@ -112,3 +186,5 @@ const dropZone = document.querySelector('#drop-zone');
 ['dragleave','drop'].forEach(event => dropZone.addEventListener(event, e => {e.preventDefault();dropZone.classList.remove('dragging');}));
 dropZone.addEventListener('drop', e => selectPhoto(e.dataTransfer.files[0]));
 updateSelection();
+
+loadCatalogue();

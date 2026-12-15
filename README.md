@@ -3,13 +3,13 @@
 Responsive Landingpage für personalisierte Hunde-Kunstwerke.
 
 ## Hosting
-Dockerfile mit Nginx. Interner Port: 80. Keine Build-Abhängigkeiten.
+Node-Backend mit Prodigi Print API v5. Docker-Port: 8080. Persistentes Volume: /app/data. Einrichtung und API: INTEGRATION.md.
 
 ## Funktionen
 Produkt- und Größenwahl, lokale Fotovorschau (JPG/PNG/WebP bis 15 MB), FAQ und responsive Darstellung. Die große Produktvorschau setzt jedes Motiv in dieselbe feste Wohnzimmer-Vorlage ein. Leinwand, schwarzer Rahmen mit Passepartout und Poster werden im Browser komponiert. Ein hochgeladenes Foto lässt sich mit „Foto im Wohnzimmer ansehen“ direkt einsetzen. Hierfür gibt es keine KI-Anfrage und keine Serverübertragung.
 
 ## Status
-Vorabversion. KI-Bildgenerierung, Stripe-Checkout und Prodigi-Fulfillment sind noch nicht angeschlossen. Es werden keine Fotos zum Server übertragen, keine Bestellungen angenommen und keine Zahlungen ausgelöst. API-Schlüssel gehören ausschließlich in serverseitige Umgebungsvariablen.
+Vorabversion. Prodigi-Katalog, Druckprüfung, Kostenangebote, Bestellentwürfe, Status/Tracking und signierte Rückmeldungen sind implementiert. KI-Bildgenerierung und Stripe-Checkout sind noch nicht angeschlossen. Die Produktionsfreigabe ist bis zur geprüften Zahlungsanbindung gesperrt. Die normale Fotovorschau bleibt lokal im Browser. Druckdateien können über die geschützte interne Schnittstelle hochgeladen werden. Es werden keine öffentlichen Bestellungen angenommen und keine Zahlungen ausgelöst. API-Schlüssel gehören ausschließlich in serverseitige Umgebungsvariablen.
 
 ## Bildassets
 Das aktuelle Motiv wurde mit dem eingebauten Bildgenerator aus dem Nutzerfoto aufbereitet. Bearbeitungsauftrag: Hund, Pose, Zahnbürste und Klopapierrolle erhalten; Rahmen, Passepartout und Glasreflexionen entfernen; Perspektive begradigen, neutrales weiches Licht, natürliche Fellstruktur und zurückhaltende Farben. Portraitformat 2:3. Datei: assets/badezimmer-hund.jpg. Produktdetails: Leinwandstruktur, schwarzer Rahmen, gerollte Posterecke.

@@ -1,0 +1,1 @@
+{"name":"pfotenportrait","version":"1.0.0","private":true,"type":"module","engines":{"node":">=24"},"scripts":{"start":"node server.mjs","test":"node --test test/*.test.mjs","sync:catalogue":"node scripts/sync-catalogue.mjs","verify:prodigi":"node scripts/verify-prodigi.mjs"},"dependencies":{"sharp":"0.35.6"}}

@@ -1,0 +1,93 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createHmac} from 'node:crypto';
+import sharp from 'sharp';
+import {createApp} from '../server.mjs';
+import {Catalogue,normalizeVariant} from '../lib/catalogue.mjs';
+import {ProdigiClient} from '../lib/prodigi.mjs';
+import {printCheck,preparePrint} from '../lib/print.mjs';
+import {Store} from '../lib/store.mjs';
+import {FulfilmentService} from '../lib/service.mjs';
+import {verifyWebhook,signAsset,verifyAsset} from '../lib/security.mjs';
+const snapshot=JSON.parse(await readFile(new URL('../catalogue.snapshot.json',import.meta.url)));
+const variants=new Map(snapshot.products.flatMap(p=>p.variants.map(v=>[v.sku,v])));
+const fakeClient=()=>({mode:'live',variant:async s=>structuredClone(variants.get(s)),quote:async()=>({total:{amount:'39.00',currency:'EUR'},shippingOptions:[{method:'standard',cost:{amount:'9.00',currency:'EUR'}}]}),createDraft:async()=>({id:'ord-test',status:'draft'}),order:async()=>({id:'ord-test',status:'draft'}),shipments:async()=>[]});
+
+test('supplier dimensions distinguish physical frame, motif and canvas wrap',()=>{
+ const p=snapshot.products.find(p=>p.id==='framed'),v=normalizeVariant(p,p.variants[0]);
+ assert.equal(v.widthMm,300);assert.equal(v.printArea.widthMm,200);assert.equal(v.widthPx,2363);assert.equal(v.attributes.color,'black');
+ const c=snapshot.products[0],cv=normalizeVariant(c,c.variants[0]);assert.equal(cv.widthMm,304.8);assert.equal(cv.printArea.widthMm,368.3);assert.equal(cv.physicalLabel,'30,48 × 40,64 cm');
+});
+test('low resolution blocked and full image fitting computes effective dpi correctly',()=>{
+ const p=snapshot.products[0],v=normalizeVariant(p,p.variants[0]);
+ assert.equal(printCheck({width:1024,height:1536},v,p.id).readyForPrint,false);
+ const q=printCheck({width:4000,height:6000},v,p.id);assert.equal(q.quality,'excellent');assert.equal(q.bordersPossible,true);
+ assert.throws(()=>printCheck({width:-1,height:100},v,p.id));
+});
+test('print generation uses exact print area and leaves canvas wrap white',async()=>{
+ const buffer=await sharp({create:{width:300,height:450,channels:3,background:'#d00000'}}).png().toBuffer();
+ const v={widthMm:25.4,heightMm:38.1,widthPx:420,heightPx:570,printArea:{widthMm:35.56,heightMm:48.26,recommendedDpi:300}};
+ const result=await preparePrint(buffer,v,'canvas');const {data,info}=await sharp(result.buffer).raw().toBuffer({resolveWithObject:true});
+ assert.equal(info.width,420);assert.equal(info.height,570);assert.ok(data[0]>245&&data[1]>245&&data[2]>245);
+ const center=((285*420)+210)*3;assert.ok(data[center]>150&&data[center+1]<30);
+});
+test('signed artwork links expire and cannot be changed',()=>{
+ const id='123',now=1000000,expires=1100,sig=signAsset(id,expires,'secret');
+ assert.equal(verifyAsset(id,expires,sig,'secret',now),true);assert.equal(verifyAsset('456',expires,sig,'secret',now),false);assert.equal(verifyAsset(id,expires,sig,'secret',1200000),false);
+});
+test('webhooks reject tampering and replayed timestamps',()=>{
+ const raw=Buffer.from('{"id":"evt-test"}'),t=Math.floor(Date.now()/1000),secret='test-signing-secret';
+ const sig=createHmac('sha256',secret).update(t+'.').update(raw).digest('hex');
+ assert.equal(verifyWebhook(raw,`t=${t}, v1=${sig}`,secret),true);assert.equal(verifyWebhook(Buffer.from('{}'),`t=${t}, v1=${sig}`,secret),false);assert.equal(verifyWebhook(raw,`t=${t}, v1=${sig}`,secret,(t+301)*1000),false);
+});
+test('mode mismatch rejected and draft creation never submits automatically',async()=>{
+ assert.throws(()=>new ProdigiClient({key:'sandbox_x',mode:'live'}));
+ let sent;const c=new ProdigiClient({key:'live_x',fetchImpl:async(url,options)=>{sent=JSON.parse(options.body);return new Response(JSON.stringify({data:{id:'draft1'}}),{status:202});}});
+ await c.createDraft({submit:true,items:[]},'order-test');assert.equal(sent.submit,false);
+});
+test('order recovery reuses idempotency key and production remains blocked',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'pfoten-test-')),store=new Store(dir),client=fakeClient();let calls=0;
+ client.createDraft=async(payload,key)=>{calls++;assert.equal(key,'pfotenportrait-order123');assert.equal(payload.submit,false);return {id:'remote1',status:'draft'};};
+ store.reserve('order123','placeholder',{request:{submit:false},preparedId:'x'});
+ const service=new FulfilmentService({client,catalogue:new Catalogue(client),store,dataDir:dir,publicUrl:'https://example.test',secret:'secret',liveEnabled:false});
+ const input={clientOrderId:'order123'};
+ // A reserved order with a different payload is rejected, never silently replaced.
+ await assert.rejects(service.draft(input),e=>e.code==='idempotency_conflict');
+ await assert.rejects(service.submit('order123',{paymentReference:'test'}),e=>e.code==='fulfilment_disabled');
+ assert.equal(calls,0);store.close();await rm(dir,{recursive:true,force:true});
+});
+test('HTTP endpoints protect supplier writes, private files and supplier callbacks',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'pfoten-http-')),env={DATA_DIR:dir,ADMIN_TOKEN:'test-only-admin-token',PUBLIC_BASE_URL:'https://example.test',PRODIGI_WEBHOOK_SECRET:'webhook-test-secret'};
+ const app=createApp({env,client:fakeClient()});await new Promise((ok,no)=>{app.server.once('error',no);app.server.listen(0,'127.0.0.1',ok);});
+ const base='http://127.0.0.1:'+app.server.address().port;
+ try{
+  assert.equal((await fetch(base+'/.env')).status,404);assert.equal((await fetch(base+'/data/fulfilment.sqlite')).status,404);
+  assert.equal((await fetch(base+'/api/admin/orders',{method:'POST',body:'{}'})).status,401);
+  assert.equal((await fetch(base+'/api/webhooks/prodigi',{method:'POST',body:'{}'})).status,401);
+  const catalog=await (await fetch(base+'/api/catalogue')).json();assert.equal(catalog.products.length,3);assert.equal(catalog.products[0].variants.length,3);
+  const invalid=await fetch(base+'/api/print-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({variantId:'BAD',width:1000,height:1000})});assert.equal(invalid.status,400);
+  const q=await fetch(base+'/api/admin/quotes',{method:'POST',headers:{Authorization:'Bearer '+env.ADMIN_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({variantId:'GLOBAL-FAP-12X16',shippingAddress:{line1:'Test',townOrCity:'Wien',postalOrZipCode:'1010',countryCode:'AT'}})});assert.equal(q.status,200);
+  const raw=JSON.stringify({id:'event-one',type:'order.updated',data:{orderId:'x'},occurredAt:new Date().toISOString()}),t=Math.floor(Date.now()/1000);const sig=createHmac('sha256',env.PRODIGI_WEBHOOK_SECRET).update(t+'.'+raw).digest('hex');
+  for(const duplicate of [false,true]){const r=await fetch(base+'/api/webhooks/prodigi',{method:'POST',headers:{'X-Prodigi-Signature':`t=${t}, v1=${sig}`},body:raw});assert.equal((await r.json()).duplicate,duplicate);}
+ }finally{await new Promise(ok=>app.server.close(ok));app.store.close();await rm(dir,{recursive:true,force:true});}
+});
+test('concurrent draft requests create one supplier order and persist it for retries',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'pfoten-draft-')),store=new Store(dir),client=fakeClient();let calls=0;
+ client.createDraft=async(payload,key)=>{calls++;assert.equal(payload.submit,false);assert.equal(payload.items[0].sizing,'fitPrintArea');assert.match(payload.items[0].assets[0].url,/^https:\/\/example.test\/print-assets\//);await new Promise(r=>setTimeout(r,5));return {id:'remote-123',status:'draft'};};
+ const v={id:'small-canvas',widthMm:25.4,heightMm:38.1,widthPx:420,heightPx:570,printArea:{name:'default',widthMm:35.56,heightMm:48.26,recommendedDpi:300},attributes:{wrap:'white'}};
+ const catalogue={selection:async()=>({variant:v,product:{id:'canvas'}})};
+ const service=new FulfilmentService({client,catalogue,store,dataDir:dir,publicUrl:'https://example.test',secret:'test-secret'});
+ const art=await service.upload(await sharp({create:{width:300,height:450,channels:3,background:'#ff0000'}}).png().toBuffer());
+ const input={clientOrderId:'order-concurrent',variantId:v.id,artworkId:art.id,recipient:{name:'Test Recipient',address:{line1:'Test',townOrCity:'Wien',postalOrZipCode:'1010',countryCode:'AT'}},quantity:1};
+ const [a,b]=await Promise.all([service.draft(input),service.draft(input)]);assert.equal(a.prodigiOrderId,b.prodigiOrderId);assert.equal(calls,1);
+ assert.equal((await service.draft(input)).reused,true);assert.equal(calls,1);
+ await assert.rejects(service.draft({...input,quantity:2}),e=>e.code==='idempotency_conflict');
+ store.close();await rm(dir,{recursive:true,force:true});
+});
+test('supplier shipping method casing is normalized for submission',async()=>{
+ const c=new ProdigiClient({key:'live_x',fetchImpl:async()=>new Response(JSON.stringify({data:{shippingOptions:[{method:'Standard'},{method:'Express'}]}}))});
+ assert.deepEqual((await c.quote({})).shippingOptions.map(x=>x.method),['standard','express']);
+});

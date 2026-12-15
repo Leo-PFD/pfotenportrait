@@ -1,0 +1,709 @@
+{
+  "syncedAt": "2026-12-15T16:28:43.738Z",
+  "products": [
+    {
+      "id": "canvas",
+      "label": "Leinwand",
+      "uiLabel": "Leinwand",
+      "description": "Leinwand auf 38-mm-Keilrahmen, weiße Kanten",
+      "attributes": {
+        "wrap": "white"
+      },
+      "skus": [
+        "GLOBAL-CAN-12X16",
+        "GLOBAL-CAN-16X24",
+        "GLOBAL-CAN-24X32"
+      ],
+      "variants": [
+        {
+          "id": "GLOBAL-CAN-12X16",
+          "sku": "GLOBAL-CAN-12X16",
+          "catalogueProductId": "prod-stretched-canvas",
+          "name": "Stretched Canvas on a 38mm Standard Stretcher Bar, 12x16\" / 31x41cm",
+          "attributes": {
+            "paperType": "standard canvas (sc)",
+            "edge": "38mm",
+            "wrap": "white",
+            "substrateWeight": "400gsm",
+            "frame": "38mm standard stretcher bar",
+            "size": "12x16\""
+          },
+          "dimensions": {
+            "width": {
+              "mm": 304.8,
+              "cm": 30.48,
+              "in": 12
+            },
+            "height": {
+              "mm": 406.4,
+              "cm": 40.64,
+              "in": 16
+            }
+          },
+          "sizeLabel": {
+            "metric": "31x41cm",
+            "imperial": "12x16\""
+          },
+          "printAreas": [
+            {
+              "name": "default",
+              "required": true,
+              "widthMm": 368.3,
+              "heightMm": 469.9,
+              "recommendedDpi": 300
+            }
+          ],
+          "shipsTo": [
+            "Worldwide"
+          ],
+          "manufacturingRegions": [
+            "GB",
+            "EU",
+            "US",
+            "CA",
+            "AU"
+          ],
+          "attributeOptions": {
+            "paperType": [
+              "standard canvas (sc)"
+            ],
+            "edge": [
+              "38mm"
+            ],
+            "wrap": [
+              "white",
+              "black",
+              "mirrorwrap",
+              "imagewrap"
+            ],
+            "substrateWeight": [
+              "400gsm"
+            ],
+            "frame": [
+              "38mm standard stretcher bar"
+            ],
+            "size": [
+              "12x16\""
+            ]
+          },
+          "productionTime": {
+            "minHours": 72,
+            "maxHours": 72
+          }
+        },
+        {
+          "id": "GLOBAL-CAN-16X24",
+          "sku": "GLOBAL-CAN-16X24",
+          "catalogueProductId": "prod-stretched-canvas",
+          "name": "Stretched Canvas on a 38mm Standard Stretcher Bar, 16x24\" / 41x61cm",
+          "attributes": {
+            "paperType": "standard canvas (sc)",
+            "edge": "38mm",
+            "wrap": "white",
+            "substrateWeight": "400gsm",
+            "frame": "38mm standard stretcher bar",
+            "size": "16x24\""
+          },
+          "dimensions": {
+            "width": {
+              "mm": 406.4,
+              "cm": 40.64,
+              "in": 16
+            },
+            "height": {
+              "mm": 609.6,
+              "cm": 60.96,
+              "in": 24
+            }
+          },
+          "sizeLabel": {
+            "metric": "41x61cm",
+            "imperial": "16x24\""
+          },
+          "printAreas": [
+            {
+              "name": "default",
+              "required": true,
+              "widthMm": 469.9,
+              "heightMm": 673.1,
+              "recommendedDpi": 300
+            }
+          ],
+          "shipsTo": [
+            "Worldwide"
+          ],
+          "manufacturingRegions": [
+            "GB",
+            "EU",
+            "US",
+            "CA",
+            "AU"
+          ],
+          "attributeOptions": {
+            "paperType": [
+              "standard canvas (sc)"
+            ],
+            "edge": [
+              "38mm"
+            ],
+            "wrap": [
+              "white",
+              "black",
+              "mirrorwrap",
+              "imagewrap"
+            ],
+            "substrateWeight": [
+              "400gsm"
+            ],
+            "frame": [
+              "38mm standard stretcher bar"
+            ],
+            "size": [
+              "16x24\""
+            ]
+          },
+          "productionTime": {
+            "minHours": 72,
+            "maxHours": 72
+          }
+        },
+        {
+          "id": "GLOBAL-CAN-24X32",
+          "sku": "GLOBAL-CAN-24X32",
+          "catalogueProductId": "prod-stretched-canvas",
+          "name": "Stretched Canvas on a 38mm Standard Stretcher Bar, 24x32\" / 61x81cm",
+          "attributes": {
+            "paperType": "standard canvas (sc)",
+            "edge": "38mm",
+            "wrap": "white",
+            "substrateWeight": "400gsm",
+            "frame": "38mm standard stretcher bar",
+            "size": "24x32\""
+          },
+          "dimensions": {
+            "width": {
+              "mm": 609.6,
+              "cm": 60.96,
+              "in": 24
+            },
+            "height": {
+              "mm": 812.8,
+              "cm": 81.28,
+              "in": 32
+            }
+          },
+          "sizeLabel": {
+            "metric": "61x81cm",
+            "imperial": "24x32\""
+          },
+          "printAreas": [
+            {
+              "name": "default",
+              "required": true,
+              "widthMm": 673.1,
+              "heightMm": 876.3,
+              "recommendedDpi": 300
+            }
+          ],
+          "shipsTo": [
+            "Worldwide"
+          ],
+          "manufacturingRegions": [
+            "GB",
+            "EU",
+            "US",
+            "CA",
+            "AU"
+          ],
+          "attributeOptions": {
+            "paperType": [
+              "standard canvas (sc)"
+            ],
+            "edge": [
+              "38mm"
+            ],
+            "wrap": [
+              "white",
+              "black",
+              "mirrorwrap",
+              "imagewrap"
+            ],
+            "substrateWeight": [
+              "400gsm"
+            ],
+            "frame": [
+              "38mm standard stretcher bar"
+            ],
+            "size": [
+              "24x32\""
+            ]
+          },
+          "productionTime": {
+            "minHours": 72,
+            "maxHours": 72
+          }
+        }
+      ]
+    },
+    {
+      "id": "framed",
+      "label": "Gerahmt",
+      "uiLabel": "Gerahmt",
+      "description": "Box-Rahmen in Schwarz mit weißem Passepartout",
+      "attributes": {
+        "color": "black",
+        "mountColor": "snow white"
+      },
+      "skus": [
+        "GLOBAL-BOXM-12X16",
+        "GLOBAL-BOXM-16X24",
+        "GLOBAL-BOXM-24X32"
+      ],
+      "variants": [
+        {
+          "id": "GLOBAL-BOXM-12X16",
+          "sku": "GLOBAL-BOXM-12X16",
+          "catalogueProductId": "prod-box-frames",
+          "name": "Box Frame, EMA 200gsm Fine Art Print, Mount / Matted, Perspex Glaze, 30x40cm/12x16\"",
+          "attributes": {
+            "paperType": "ema",
+            "mount": "2.4mm",
+            "mountColor": "snow white",
+            "color": "black",
+            "glaze": "acrylic / perspex",
+            "substrateWeight": "200gsm",
+            "frame": "box",
+            "size": "12x16\""
+          },
+          "dimensions": {
+            "width": {
+              "mm": 300,
+              "cm": 30,
+              "in": 11.81
+            },
+            "height": {
+              "mm": 400,
+              "cm": 40,
+              "in": 15.75
+            }
+          },
+          "sizeLabel": {
+            "metric": "30x40cm",
+            "imperial": "12x16\""
+          },
+          "printAreas": [
+            {
+              "name": "default",
+              "required": true,
+              "widthMm": 200,
+              "heightMm": 300,
+              "recommendedDpi": 300
+            }
+          ],
+          "shipsTo": [
+            "Worldwide"
+          ],
+          "manufacturingRegions": [
+            "GB",
+            "EU",
+            "US",
+            "AU"
+          ],
+          "attributeOptions": {
+            "paperType": [
+              "ema"
+            ],
+            "mount": [
+              "2.4mm"
+            ],
+            "mountColor": [
+              "snow white"
+            ],
+            "color": [
+              "black",
+              "white",
+              "natural"
+            ],
+            "glaze": [
+              "acrylic / perspex"
+            ],
+            "substrateWeight": [
+              "200gsm"
+            ],
+            "frame": [
+              "box"
+            ],
+            "size": [
+              "12x16\""
+            ]
+          },
+          "productionTime": {
+            "minHours": 72,
+            "maxHours": 72
+          }
+        },
+        {
+          "id": "GLOBAL-BOXM-16X24",
+          "sku": "GLOBAL-BOXM-16X24",
+          "catalogueProductId": "prod-box-frames",
+          "name": "Box Frame, EMA 200gsm Fine Art Print, Mount / Matted, Perspex Glaze, 40x60cm/16x24\"",
+          "attributes": {
+            "paperType": "ema",
+            "mount": "2.4mm",
+            "mountColor": "snow white",
+            "color": "black",
+            "glaze": "acrylic / perspex",
+            "substrateWeight": "200gsm",
+            "frame": "box",
+            "size": "16x24\""
+          },
+          "dimensions": {
+            "width": {
+              "mm": 400,
+              "cm": 40,
+              "in": 15.75
+            },
+            "height": {
+              "mm": 600,
+              "cm": 60,
+              "in": 23.62
+            }
+          },
+          "sizeLabel": {
+            "metric": "40x60cm",
+            "imperial": "16x24\""
+          },
+          "printAreas": [
+            {
+              "name": "default",
+              "required": true,
+              "widthMm": 300,
+              "heightMm": 500,
+              "recommendedDpi": 300
+            }
+          ],
+          "shipsTo": [
+            "Worldwide"
+          ],
+          "manufacturingRegions": [
+            "GB",
+            "EU",
+            "US",
+            "AU"
+          ],
+          "attributeOptions": {
+            "paperType": [
+              "ema"
+            ],
+            "mount": [
+              "2.4mm"
+            ],
+            "mountColor": [
+              "snow white"
+            ],
+            "color": [
+              "black",
+              "white",
+              "natural"
+            ],
+            "glaze": [
+              "acrylic / perspex"
+            ],
+            "substrateWeight": [
+              "200gsm"
+            ],
+            "frame": [
+              "box"
+            ],
+            "size": [
+              "16x24\""
+            ]
+          },
+          "productionTime": {
+            "minHours": 72,
+            "maxHours": 72
+          }
+        },
+        {
+          "id": "GLOBAL-BOXM-24X32",
+          "sku": "GLOBAL-BOXM-24X32",
+          "catalogueProductId": "prod-box-frames",
+          "name": "Box Frame, EMA 200gsm Fine Art Print, Mount / Matted, Perspex Glaze, 60x80cm/24x32\"",
+          "attributes": {
+            "paperType": "ema",
+            "mount": "2.4mm",
+            "mountColor": "snow white",
+            "color": "black",
+            "glaze": "acrylic / perspex",
+            "substrateWeight": "200gsm",
+            "frame": "box",
+            "size": "24x31\""
+          },
+          "dimensions": {
+            "width": {
+              "mm": 600,
+              "cm": 60,
+              "in": 23.62
+            },
+            "height": {
+              "mm": 800,
+              "cm": 80,
+              "in": 31.5
+            }
+          },
+          "sizeLabel": {
+            "metric": "60x80cm",
+            "imperial": "24x32\""
+          },
+          "printAreas": [
+            {
+              "name": "default",
+              "required": true,
+              "widthMm": 500,
+              "heightMm": 700,
+              "recommendedDpi": 300
+            }
+          ],
+          "shipsTo": [
+            "Worldwide"
+          ],
+          "manufacturingRegions": [
+            "GB",
+            "EU",
+            "US",
+            "AU"
+          ],
+          "attributeOptions": {
+            "paperType": [
+              "ema"
+            ],
+            "mount": [
+              "2.4mm"
+            ],
+            "mountColor": [
+              "snow white"
+            ],
+            "color": [
+              "black",
+              "white",
+              "natural"
+            ],
+            "glaze": [
+              "acrylic / perspex"
+            ],
+            "substrateWeight": [
+              "200gsm"
+            ],
+            "frame": [
+              "box"
+            ],
+            "size": [
+              "24x31\""
+            ]
+          },
+          "productionTime": {
+            "minHours": 72,
+            "maxHours": 72
+          }
+        }
+      ]
+    },
+    {
+      "id": "poster",
+      "label": "Poster",
+      "uiLabel": "Poster",
+      "description": "Enhanced Matte Art Paper, 200 g/m²",
+      "attributes": {},
+      "skus": [
+        "GLOBAL-FAP-12X16",
+        "GLOBAL-FAP-16X24",
+        "GLOBAL-FAP-24X32"
+      ],
+      "variants": [
+        {
+          "id": "GLOBAL-FAP-12X16",
+          "sku": "GLOBAL-FAP-12X16",
+          "catalogueProductId": "prod-enhanced-matte-art",
+          "name": "EMA, Enhanced Matte Art Paper, 200gsm, 30x40cm / 12x16\"",
+          "attributes": {
+            "paperType": "ema",
+            "substrateWeight": "200gsm",
+            "size": "12x16\""
+          },
+          "dimensions": {
+            "width": {
+              "mm": 304.8,
+              "cm": 30.48,
+              "in": 12
+            },
+            "height": {
+              "mm": 406.4,
+              "cm": 40.64,
+              "in": 16
+            }
+          },
+          "sizeLabel": {
+            "metric": "30x40cm",
+            "imperial": "12x16\""
+          },
+          "printAreas": [
+            {
+              "name": "default",
+              "required": true,
+              "widthMm": 304.8,
+              "heightMm": 406.4,
+              "recommendedDpi": 300
+            }
+          ],
+          "shipsTo": [
+            "Worldwide"
+          ],
+          "manufacturingRegions": [
+            "GB",
+            "EU",
+            "US",
+            "CA",
+            "AU"
+          ],
+          "attributeOptions": {
+            "paperType": [
+              "ema"
+            ],
+            "substrateWeight": [
+              "200gsm"
+            ],
+            "size": [
+              "12x16\""
+            ]
+          },
+          "productionTime": {
+            "minHours": 48,
+            "maxHours": 72
+          }
+        },
+        {
+          "id": "GLOBAL-FAP-16X24",
+          "sku": "GLOBAL-FAP-16X24",
+          "catalogueProductId": "prod-enhanced-matte-art",
+          "name": "EMA, Enhanced Matte Art Paper, 200gsm, 40x60cm / 16x24\"",
+          "attributes": {
+            "paperType": "ema",
+            "substrateWeight": "200gsm",
+            "size": "16x24\""
+          },
+          "dimensions": {
+            "width": {
+              "mm": 406.4,
+              "cm": 40.64,
+              "in": 16
+            },
+            "height": {
+              "mm": 609.6,
+              "cm": 60.96,
+              "in": 24
+            }
+          },
+          "sizeLabel": {
+            "metric": "40x60cm",
+            "imperial": "16x24\""
+          },
+          "printAreas": [
+            {
+              "name": "default",
+              "required": true,
+              "widthMm": 406.4,
+              "heightMm": 609.6,
+              "recommendedDpi": 300
+            }
+          ],
+          "shipsTo": [
+            "Worldwide"
+          ],
+          "manufacturingRegions": [
+            "GB",
+            "EU",
+            "US",
+            "CA",
+            "AU"
+          ],
+          "attributeOptions": {
+            "paperType": [
+              "ema"
+            ],
+            "substrateWeight": [
+              "200gsm"
+            ],
+            "size": [
+              "16x24\""
+            ]
+          },
+          "productionTime": {
+            "minHours": 48,
+            "maxHours": 72
+          }
+        },
+        {
+          "id": "GLOBAL-FAP-24X32",
+          "sku": "GLOBAL-FAP-24X32",
+          "catalogueProductId": "prod-enhanced-matte-art",
+          "name": "EMA, Enhanced Matte Art Paper, 200gsm, 60x80cm / 24x32\"",
+          "attributes": {
+            "paperType": "ema",
+            "substrateWeight": "200gsm",
+            "size": "24x32\""
+          },
+          "dimensions": {
+            "width": {
+              "mm": 609.6,
+              "cm": 60.96,
+              "in": 24
+            },
+            "height": {
+              "mm": 812.8,
+              "cm": 81.28,
+              "in": 32
+            }
+          },
+          "sizeLabel": {
+            "metric": "60x80cm",
+            "imperial": "24x32\""
+          },
+          "printAreas": [
+            {
+              "name": "default",
+              "required": true,
+              "widthMm": 609.6,
+              "heightMm": 812.8,
+              "recommendedDpi": 300
+            }
+          ],
+          "shipsTo": [
+            "Worldwide"
+          ],
+          "manufacturingRegions": [
+            "GB",
+            "EU",
+            "US",
+            "CA",
+            "AU"
+          ],
+          "attributeOptions": {
+            "paperType": [
+              "ema"
+            ],
+            "substrateWeight": [
+              "200gsm"
+            ],
+            "size": [
+              "24x32\""
+            ]
+          },
+          "productionTime": {
+            "minHours": 48,
+            "maxHours": 72
+          }
+        }
+      ]
+    }
+  ]
+}

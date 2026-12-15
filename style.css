@@ -25,3 +25,15 @@
 .room-preview-button{display:block;margin-top:12px;padding:10px 12px;background:var(--green);color:white;border:0;border-radius:8px;font-size:12px;font-weight:bold}
 @media(max-width:760px){.product-scene{height:510px}.finish-caption{bottom:15px;left:16px;font-size:11px}h1{font-size:clamp(29px,6.8vw,50px);overflow-wrap:normal}}
 @media(prefers-reduced-motion:reduce){.artwork-mockup{transition:none}}
+
+.product-description{font-size:13px;font-weight:600;color:#3e493f;margin:10px 0 5px}
+.format-note,.quality-note{font-size:12px;line-height:1.45;color:#626c60;margin:6px 0 0}
+.quality-note{padding:10px 12px;border-radius:8px;background:#edf2e8}
+.quality-note:empty{display:none}
+.quality-note[data-quality="insufficient"]{background:#f2eade;color:#77552d}
+.sizes .size{font-size:14px}
+.print-surface img{object-fit:contain;background:#fff}
+.artwork-mockup[data-finish="framed"] .print-surface{padding:0;border:0;box-shadow:inset 0 0 0 2cqw #292826,2px 1px 0 #5c574e,4px 7px 10px #302b2136;background:#f1eee5}
+.artwork-mockup[data-finish="framed"] .print-surface img{position:absolute;width:var(--motif-width,67%);height:var(--motif-height,75%);left:var(--motif-left,16.5%);top:var(--motif-top,12.5%);object-fit:contain}
+.artwork-mockup[data-finish="framed"] .print-surface:after{inset:2cqw}
+@media(max-width:760px){.sizes .size{font-size:12px;padding-left:3px;padding-right:3px}.format-note,.quality-note{font-size:11px}}
