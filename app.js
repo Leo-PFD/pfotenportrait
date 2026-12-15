@@ -5,9 +5,23 @@ const input = document.querySelector('#dog-photo');
 let product = 'Leinwand';
 let size = '40 × 30 cm';
 let photoUrl;
+const finishes = {
+  Leinwand: { finish: 'canvas', caption: 'Dein Motiv auf Leinwand' },
+  Gerahmt: { finish: 'framed', caption: 'Dein Motiv im schwarzen Rahmen' },
+  Poster: { finish: 'poster', caption: 'Dein Motiv als Fine-Art-Poster' }
+};
+function updateProductPreview() {
+  const variant = finishes[product];
+  document.querySelector('.artwork-mockup').dataset.finish = variant.finish;
+  document.querySelector('.product-scene').dataset.previewProduct = product;
+  document.querySelector('#product-artwork').alt = `${product}: lockiger Hund mit Zahnbürste und Klopapierrolle im Badezimmer`;
+  document.querySelector('#finish-caption').textContent = variant.caption;
+}
+
 function updateSelection() {
   document.querySelector('#selection-note').textContent = `Deine Auswahl: ${product} · ${size}`;
   document.querySelector('#chosen-options').textContent = `${product} · ${size}`;
+  updateProductPreview();
 }
 for (const [selector, key] of [['.product', 'product'], ['.size', 'size']]) {
   document.querySelectorAll(selector).forEach(button => button.addEventListener('click', () => {
