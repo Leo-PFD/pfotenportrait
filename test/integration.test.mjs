@@ -68,7 +68,7 @@ test('HTTP endpoints protect supplier writes, private files and supplier callbac
   assert.equal((await fetch(base+'/.env')).status,404);assert.equal((await fetch(base+'/data/fulfilment.sqlite')).status,404);
   assert.equal((await fetch(base+'/api/admin/orders',{method:'POST',body:'{}'})).status,401);
   assert.equal((await fetch(base+'/api/webhooks/prodigi',{method:'POST',body:'{}'})).status,401);
-  const shipping=await fetch(base+'/api/checkout/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({variantId:'GLOBAL-CAN-12X16',unitGrossCents:1,shippingAddress:{line1:'Test',townOrCity:'Wien',postalOrZipCode:'1010',countryCode:'AT'}})});const total=await shipping.json();assert.equal(shipping.status,200);assert.equal(total.unitGrossCents,5990);assert.equal(total.shippingGrossCents,1080);assert.equal('items' in total,false);
+  const shipping=await fetch(base+'/api/checkout/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({variantId:'GLOBAL-CAN-12X16',unitGrossCents:1,shippingAddress:{line1:'Test',townOrCity:'Wien',postalOrZipCode:'1010',countryCode:'AT'}})});const total=await shipping.json();assert.equal(shipping.status,200);assert.equal(total.unitGrossCents,4790);assert.equal(total.shippingGrossCents,1080);assert.equal('items' in total,false);
   const catalog=await (await fetch(base+'/api/catalogue')).json();assert.equal(catalog.products.length,3);assert.equal(catalog.products[0].variants.length,3);
   const invalid=await fetch(base+'/api/print-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({variantId:'BAD',width:1000,height:1000})});assert.equal(invalid.status,400);
   const q=await fetch(base+'/api/admin/quotes',{method:'POST',headers:{Authorization:'Bearer '+env.ADMIN_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({variantId:'GLOBAL-FAP-12X16',shippingAddress:{line1:'Test',townOrCity:'Wien',postalOrZipCode:'1010',countryCode:'AT'}})});assert.equal(q.status,200);
@@ -120,7 +120,7 @@ test('all nine retail variants use VAT-inclusive prices with shipping excluded',
 test('checkout adds supplier standard postage only, with VAT and authoritative item price',()=>{
  const q={shippingOptions:[{method:'express',cost:{amount:'20',currency:'EUR'}},{method:'standard',cost:{amount:'10',currency:'EUR'}}],items:{amount:'9999',currency:'EUR'}};
  const result=checkoutQuote('GLOBAL-CAN-12X16',2,q,'AT');
- assert.equal(result.unitGrossCents,5990);assert.equal(result.merchandiseGrossCents,11980);assert.equal(result.shippingGrossCents,1200);assert.equal(result.totalGrossCents,13180);assert.equal(result.taxCents,2197);
+ assert.equal(result.unitGrossCents,4790);assert.equal(result.merchandiseGrossCents,9580);assert.equal(result.shippingGrossCents,1200);assert.equal(result.totalGrossCents,10780);assert.equal(result.taxCents,1797);
  assert.equal(JSON.stringify(result).includes('9999'),false);
  assert.throws(()=>checkoutQuote('GLOBAL-CAN-12X16',1,q,'CH'));
  assert.throws(()=>checkoutQuote('GLOBAL-CAN-12X16',1,{shippingOptions:[]},'AT'));
