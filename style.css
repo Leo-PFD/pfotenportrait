@@ -16,7 +16,7 @@
 .artwork-mockup[data-finish="canvas"] .print-surface:after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(110deg,#fff1,transparent 25%,#2920130b);mix-blend-mode:multiply}
 .artwork-mockup[data-finish="framed"]{width:49%;aspect-ratio:3/4.2}
 .artwork-mockup[data-finish="framed"] .print-surface{padding:6cqw;border:2.5cqw solid #292826;background:#f1eee5;box-shadow:2px 1px 0 #5c574e,4px 7px 10px #302b2136,inset 1px 1px 3px #8f877f70}
-.artwork-mockup[data-finish="framed"] .print-surface img{object-fit:contain;box-shadow:0 0 0 1px #cfc7b8}
+.artwork-mockup[data-finish="framed"] .print-surface img{object-fit:cover;box-shadow:0 0 0 1px #cfc7b8}
 .artwork-mockup[data-finish="framed"] .print-surface:after{content:'';position:absolute;inset:6cqw;pointer-events:none;z-index:3;background:linear-gradient(115deg,#ffffff14,transparent 45%,#221b1108);box-shadow:inset 1px 2px 3px #423b2a1c}
 .artwork-mockup[data-finish="poster"] .print-surface{padding:1.6cqw;background:#f5f2e9;box-shadow:1px 1px 0 #d9d4c6,2px 3px 4px #30291f30}
 .artwork-mockup[data-finish="poster"] .print-surface:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:3;background:linear-gradient(100deg,#fff1,transparent 30%,#44381a08)}
@@ -32,8 +32,8 @@
 .quality-note:empty{display:none}
 .quality-note[data-quality="insufficient"]{background:#f2eade;color:#77552d}
 .sizes .size{font-size:14px}
-.print-surface img{object-fit:contain;background:#fff}
+.print-surface img{object-fit:cover;background:#fff}
 .artwork-mockup[data-finish="framed"] .print-surface{padding:0;border:0;box-shadow:inset 0 0 0 2cqw #292826,2px 1px 0 #5c574e,4px 7px 10px #302b2136;background:#f1eee5}
-.artwork-mockup[data-finish="framed"] .print-surface img{position:absolute;width:var(--motif-width,67%);height:var(--motif-height,75%);left:var(--motif-left,16.5%);top:var(--motif-top,12.5%);object-fit:contain}
+.artwork-mockup[data-finish="framed"] .print-surface img{position:absolute;width:var(--motif-width,67%);height:var(--motif-height,75%);left:var(--motif-left,16.5%);top:var(--motif-top,12.5%);object-fit:cover}
 .artwork-mockup[data-finish="framed"] .print-surface:after{inset:2cqw}
 @media(max-width:760px){.sizes .size{font-size:12px;padding-left:3px;padding-right:3px}.format-note,.quality-note{font-size:11px}}

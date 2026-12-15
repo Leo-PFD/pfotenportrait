@@ -100,7 +100,7 @@ function renderSizes() {
   const a = selectedVariant.printArea;
   document.querySelector('#print-format-note').textContent = p.id === 'framed'
     ? `Rahmenformat ${size} · Motivfläche ${cm(a.widthMm)} × ${cm(a.heightMm)} cm, mit weißem Passepartout.`
-    : `Tatsächliches Druckformat: ${size}. Das Motiv bleibt vollständig sichtbar; je nach Format entstehen weiße Ränder.`;
+    : `Tatsächliches Druckformat: ${size}. Das Motiv füllt die Fläche randlos aus und wird dafür bei Bedarf mittig zugeschnitten.`;
   const mockup = document.querySelector('.artwork-mockup');
   mockup.style.aspectRatio = `${selectedVariant.widthMm} / ${selectedVariant.heightMm}`;
   mockup.style.setProperty('--motif-width', `${a.widthMm / selectedVariant.widthMm * 100}%`);

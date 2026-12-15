@@ -21,10 +21,10 @@ test('supplier dimensions distinguish physical frame, motif and canvas wrap',()=
  assert.equal(v.widthMm,300);assert.equal(v.printArea.widthMm,200);assert.equal(v.widthPx,2363);assert.equal(v.attributes.color,'black');
  const c=snapshot.products[0],cv=normalizeVariant(c,c.variants[0]);assert.equal(cv.widthMm,304.8);assert.equal(cv.printArea.widthMm,368.3);assert.equal(cv.physicalLabel,'30,48 × 40,64 cm');
 });
-test('low resolution blocked and full image fitting computes effective dpi correctly',()=>{
+test('low resolution blocked and edge-to-edge cropping computes effective dpi correctly',()=>{
  const p=snapshot.products[0],v=normalizeVariant(p,p.variants[0]);
  assert.equal(printCheck({width:1024,height:1536},v,p.id).readyForPrint,false);
- const q=printCheck({width:4000,height:6000},v,p.id);assert.equal(q.quality,'excellent');assert.equal(q.bordersPossible,true);
+ const q=printCheck({width:4000,height:6000},v,p.id);assert.equal(q.quality,'excellent');assert.equal(q.bordersPossible,false);assert.equal(q.cropPercent,11);assert.equal(q.effectiveDpi,333);
  assert.throws(()=>printCheck({width:-1,height:100},v,p.id));
 });
 test('print generation uses exact print area and leaves canvas wrap white',async()=>{
@@ -90,4 +90,20 @@ test('concurrent draft requests create one supplier order and persist it for ret
 test('supplier shipping method casing is normalized for submission',async()=>{
  const c=new ProdigiClient({key:'live_x',fetchImpl:async()=>new Response(JSON.stringify({data:{shippingOptions:[{method:'Standard'},{method:'Express'}]}}))});
  assert.deepEqual((await c.quote({})).shippingOptions.map(x=>x.method),['standard','express']);
+});
+
+test('mismatched aspect ratios fill the complete face without white bands',async()=>{
+ const buffer=await sharp({create:{width:600,height:900,channels:3,background:'#d00000'}}).png().toBuffer();
+ const v={widthMm:25.4,heightMm:25.4,widthPx:420,heightPx:420,printArea:{widthMm:35.56,heightMm:35.56,recommendedDpi:300}};
+ for(const product of ['canvas','poster','framed']){
+  const {buffer:out,check}=await preparePrint(buffer,v,product);
+  assert.equal(check.bordersPossible,false);
+  const {data,info}=await sharp(out).raw().toBuffer({resolveWithObject:true});
+  const inset=product==='canvas'?65:2;
+  for(const [x,y] of [[inset,inset],[info.width-inset-1,inset],[inset,info.height-inset-1],[info.width-inset-1,info.height-inset-1]]){
+   const i=(y*info.width+x)*info.channels;assert.ok(data[i]>150&&data[i+1]<35&&data[i+2]<35,product+' face must remain red at every corner');
+  }
+ }
+ const q=printCheck({width:1000,height:5000},v,'canvas');assert.equal(q.effectiveDpi,1000);
+ const low=printCheck({width:100,height:5000},v,'canvas');assert.equal(low.readyForPrint,false);
 });
