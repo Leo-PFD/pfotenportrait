@@ -5,6 +5,9 @@ const input = document.querySelector('#dog-photo');
 let product = 'Leinwand';
 let size = '40 × 30 cm';
 let photoUrl;
+let artworkDescription = 'lockiger Hund mit Zahnbürste und Klopapierrolle im Badezimmer';
+const defaultArtwork = 'assets/badezimmer-hund.jpg';
+let artworkRequest = 0;
 const finishes = {
   Leinwand: { finish: 'canvas', caption: 'Dein Motiv auf Leinwand' },
   Gerahmt: { finish: 'framed', caption: 'Dein Motiv im schwarzen Rahmen' },
@@ -14,9 +17,39 @@ function updateProductPreview() {
   const variant = finishes[product];
   document.querySelector('.artwork-mockup').dataset.finish = variant.finish;
   document.querySelector('.product-scene').dataset.previewProduct = product;
-  document.querySelector('#product-artwork').alt = `${product}: lockiger Hund mit Zahnbürste und Klopapierrolle im Badezimmer`;
+  document.querySelector('#product-artwork').alt = `${product}: ${artworkDescription}`;
   document.querySelector('#finish-caption').textContent = variant.caption;
 }
+
+// Reuse the room for any uploaded photo or future AI-generated artwork URL.
+// This compositor never calls an image-generation service.
+async function setArtwork(url, description = 'Dein persönliches Hundemotiv') {
+  const request = ++artworkRequest;
+  const resolved = new URL(url, document.baseURI);
+  if (!['https:', 'http:', 'blob:'].includes(resolved.protocol)) throw new Error('Ungültige Bildadresse.');
+  const image = new Image();
+  image.src = resolved.href;
+  await image.decode();
+  if (request !== artworkRequest) return;
+  document.querySelector('#product-artwork').src = resolved.href;
+  artworkDescription = description;
+  document.querySelector('#reset-artwork').hidden = resolved.href === new URL(defaultArtwork, document.baseURI).href;
+  updateProductPreview();
+}
+window.PfotenportraitPreview = Object.freeze({ setArtwork });
+document.querySelector('#reset-artwork').addEventListener('click', () => {
+  setArtwork(defaultArtwork, 'lockiger Hund mit Zahnbürste und Klopapierrolle im Badezimmer').catch(() => {});
+});
+document.querySelector('#use-photo').addEventListener('click', async () => {
+  if (!photoUrl) return;
+  try {
+    await setArtwork(photoUrl);
+    uploadDialog.close();
+    document.querySelector('.product-scene').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
+  } catch {
+    document.querySelector('#upload-error').textContent = 'Das Foto konnte nicht in der Raumvorschau geöffnet werden.';
+  }
+});
 
 function updateSelection() {
   document.querySelector('#selection-note').textContent = `Deine Auswahl: ${product} · ${size}`;
@@ -60,7 +93,7 @@ function selectPhoto(file) {
   const candidate = URL.createObjectURL(file);
   const image = new Image();
   image.onload = () => {
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    if (photoUrl && document.querySelector('#product-artwork').src !== photoUrl) URL.revokeObjectURL(photoUrl);
     photoUrl = candidate;
     document.querySelector('#preview-image').src = candidate;
     document.querySelector('#photo-name').textContent = file.name;
