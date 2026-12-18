@@ -32,7 +32,6 @@ function updateScale(){
  mockup.style.width=`${widthCm/room.sceneWidthCm*100}%`;
  mockup.style.left=room.x+'%';mockup.style.top=room.y+'%';
  mockup.style.aspectRatio=`${selectedVariant?.widthMm||304.8}/${selectedVariant?.heightMm||406.4}`;
- document.querySelector('#room-scale').textContent=`${room.label} · ${size} · Größenwirkung ungefähr`;
 }
 async function selectRoom(index){
  const request=++roomRequest,next=(index+rooms.length)%rooms.length,room=rooms[next];
@@ -47,13 +46,11 @@ async function selectRoom(index){
 document.querySelector('#room-prev').addEventListener('click',()=>selectRoom(roomIndex-1));
 document.querySelector('#room-next').addEventListener('click',()=>selectRoom(roomIndex+1));
 document.querySelectorAll('[data-room]').forEach((button,i)=>button.addEventListener('click',()=>selectRoom(i)));
-document.querySelector('.room-picker').addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();selectRoom(roomIndex+(event.key==='ArrowRight'?1:-1));}});
 function updateProductPreview() {
   const variant = finishes[product];
   document.querySelector('.artwork-mockup').dataset.finish = variant.finish;
   document.querySelector('.product-scene').dataset.previewProduct = product;
   document.querySelector('#product-artwork').alt = `${product}: ${artworkDescription}`;
-  document.querySelector('#finish-caption').textContent = variant.caption;
   updateScale();
 }
 
@@ -90,7 +87,6 @@ document.querySelector('#use-photo').addEventListener('click', async () => {
 });
 
 function updateSelection() {
-  document.querySelector('#selection-note').textContent = `Deine Auswahl: ${product} · ${size}`;
   document.querySelector('#chosen-options').textContent = `${product} · ${size}${selectedVariant ? ' · ' + money(selectedVariant.retailPrice) : ''}`;
   updateProductPreview();
 }
@@ -133,9 +129,6 @@ function renderSizes() {
   renderPrice();
   document.querySelector('#product-description').textContent = p.description;
   const a = selectedVariant.printArea;
-  document.querySelector('#print-format-note').textContent = p.id === 'framed'
-    ? (a.widthMm === selectedVariant.widthMm ? `Rahmenformat ${size}, schwarzer Holzrahmen ohne Passepartout. Das Motiv wird randlos zugeschnitten.` : `Rahmenformat ${size} · Motivfläche ${cm(a.widthMm)} × ${cm(a.heightMm)} cm, mit weißem Passepartout.`)
-    : `Tatsächliches Druckformat: ${size}. Das Motiv füllt die Fläche randlos aus und wird dafür bei Bedarf mittig zugeschnitten.`;
   const mockup = document.querySelector('.artwork-mockup');
   mockup.style.aspectRatio = `${selectedVariant.widthMm} / ${selectedVariant.heightMm}`;
   mockup.style.setProperty('--motif-width', `${Math.min(96,a.widthMm / selectedVariant.widthMm * 100)}%`);
