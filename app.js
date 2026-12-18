@@ -136,10 +136,6 @@ function renderSizes() {
   const a = selectedVariant.printArea;
   const mockup = document.querySelector('.artwork-mockup');
   mockup.style.aspectRatio = `${selectedVariant.widthMm} / ${selectedVariant.heightMm}`;
-  mockup.style.setProperty('--motif-width', `${Math.min(96,a.widthMm / selectedVariant.widthMm * 100)}%`);
-  mockup.style.setProperty('--motif-height', `${Math.min(96,a.heightMm / selectedVariant.heightMm * 100)}%`);
-  mockup.style.setProperty('--motif-left', `${Math.max(2,(1 - a.widthMm / selectedVariant.widthMm) * 50)}%`);
-  mockup.style.setProperty('--motif-top', `${Math.max(2,(1 - a.heightMm / selectedVariant.heightMm) * 50)}%`);
   updateQuality();
 }
 function renderPrice() {
