@@ -47,3 +47,6 @@
 @media(prefers-reduced-motion:reduce){.artwork-mockup{transition:none}}
 
 .room-error:empty{display:none}.room-error{position:absolute;bottom:15px;left:15px;right:15px;background:#fffaf0ed;padding:10px;border-radius:10px;font-size:12px;z-index:5}.reset-artwork{bottom:15px}
+
+.room-template{transform:translate(-50%,-50%) scale(var(--room-zoom,1));transition:transform .35s ease}
+@media(prefers-reduced-motion:reduce){.room-template{transition:none}}

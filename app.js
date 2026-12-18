@@ -29,6 +29,11 @@ let roomIndex=0,roomRequest=0;
 function updateScale(){
  const room=rooms[roomIndex],mockup=document.querySelector('.artwork-mockup');
  const widthCm=(selectedVariant?.widthMm||304.8)/10;
+ // Zoom the complete room, preserving the artwork-to-furniture scale.
+ const zoom=1+Math.max(0,Math.min(1,(60.96-widthCm)/30.96))*.14;
+ const template=document.querySelector('.room-template');
+ template.style.setProperty('--room-zoom',zoom.toFixed(4));
+ template.style.transformOrigin=`${room.x}% ${room.y}%`;
  mockup.style.width=`${widthCm/room.sceneWidthCm*100}%`;
  mockup.style.left=room.x+'%';mockup.style.top=room.y+'%';
  mockup.style.aspectRatio=`${selectedVariant?.widthMm||304.8}/${selectedVariant?.heightMm||406.4}`;
