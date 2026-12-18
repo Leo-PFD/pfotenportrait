@@ -18,12 +18,43 @@ const finishes = {
   Gerahmt: { finish: 'framed', caption: 'Dein Motiv im schwarzen Rahmen' },
   Poster: { finish: 'poster', caption: 'Dein Motiv als Fine-Art-Poster' }
 };
+const rooms = [
+ {id:'living',label:'Wohnzimmer',file:'wohnzimmer-vorlage.jpg',sceneWidthCm:190,x:53,y:37},
+ {id:'bathroom',label:'Badezimmer',file:'raum-badezimmer.jpg',sceneWidthCm:200,x:50,y:35},
+ {id:'kitchen',label:'Küche',file:'raum-kueche.jpg',sceneWidthCm:188,x:50,y:35},
+ {id:'office',label:'Büro',file:'raum-buero.jpg',sceneWidthCm:188,x:50,y:35},
+ {id:'nursery',label:'Kinderzimmer',file:'raum-kinderzimmer.jpg',sceneWidthCm:165,x:50,y:35}
+];
+let roomIndex=0,roomRequest=0;
+function updateScale(){
+ const room=rooms[roomIndex],mockup=document.querySelector('.artwork-mockup');
+ const widthCm=(selectedVariant?.widthMm||304.8)/10;
+ mockup.style.width=`${widthCm/room.sceneWidthCm*100}%`;
+ mockup.style.left=room.x+'%';mockup.style.top=room.y+'%';
+ mockup.style.aspectRatio=`${selectedVariant?.widthMm||304.8}/${selectedVariant?.heightMm||406.4}`;
+ document.querySelector('#room-scale').textContent=`${room.label} · ${size} · Größenwirkung ungefähr`;
+}
+async function selectRoom(index){
+ const request=++roomRequest,next=(index+rooms.length)%rooms.length,room=rooms[next];
+ const scene=document.querySelector('.product-scene');scene.setAttribute('aria-busy','true');
+ try{const img=new Image();img.src='assets/'+room.file;await img.decode();if(request!==roomRequest)return;
+ roomIndex=next;const background=document.querySelector('.room-background');background.src=img.src;background.alt=room.label+' mit freier Wand als Raumvorschau';
+ document.querySelectorAll('[data-room]').forEach((button,i)=>{button.setAttribute('aria-pressed',String(i===roomIndex));button.classList.toggle('selected',i===roomIndex);});
+ document.querySelector('#room-status').textContent='';updateScale();
+ }catch{if(request===roomRequest)document.querySelector('#room-status').textContent='Raum konnte nicht geladen werden. Bitte erneut versuchen.';}
+ finally{if(request===roomRequest)scene.removeAttribute('aria-busy');}
+}
+document.querySelector('#room-prev').addEventListener('click',()=>selectRoom(roomIndex-1));
+document.querySelector('#room-next').addEventListener('click',()=>selectRoom(roomIndex+1));
+document.querySelectorAll('[data-room]').forEach((button,i)=>button.addEventListener('click',()=>selectRoom(i)));
+document.querySelector('.room-picker').addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();selectRoom(roomIndex+(event.key==='ArrowRight'?1:-1));}});
 function updateProductPreview() {
   const variant = finishes[product];
   document.querySelector('.artwork-mockup').dataset.finish = variant.finish;
   document.querySelector('.product-scene').dataset.previewProduct = product;
   document.querySelector('#product-artwork').alt = `${product}: ${artworkDescription}`;
   document.querySelector('#finish-caption').textContent = variant.caption;
+  updateScale();
 }
 
 // Reuse the room for any uploaded photo or future AI-generated artwork URL.
