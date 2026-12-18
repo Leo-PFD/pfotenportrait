@@ -158,9 +158,8 @@ async function updateQuality() {
   }
 }
 async function loadCatalogue() {
-  const note = document.querySelector('#print-format-note');
+  const note = document.querySelector('.sizes');
   note.textContent = 'Verfügbare Druckformate werden geladen …';
-  document.querySelector('.sizes').replaceChildren();
   try {
     const response = await fetch('/api/catalogue');
     if (!response.ok) throw new Error();
