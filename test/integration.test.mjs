@@ -125,3 +125,12 @@ test('checkout adds supplier standard postage only, with VAT and authoritative i
  assert.throws(()=>checkoutQuote('GLOBAL-CAN-12X16',1,q,'CH'));
  assert.throws(()=>checkoutQuote('GLOBAL-CAN-12X16',1,{shippingOptions:[]},'AT'));
 });
+
+test('Gelato frame quotes normalize postage without leaking key and preserve product price',async()=>{
+ const {Suppliers}=await import('../lib/suppliers.mjs');const before=process.env.GELATO_API_KEY;process.env.GELATO_API_KEY='test';
+ try{const c=new Suppliers({key:'live_test'});c.gelato.quote=async()=>({quotes:[{products:[{price:31.61}],carrierSurcharge:{price:.3},shipmentMethods:[{type:'express',price:1},{type:'normal',price:7.62,shipmentMethodUid:'normal-id'}]}]});
+ const q=await c.quote({items:[{catalogueVariantId:'GLOBAL-BOXM-12X16',quantity:1}],shippingAddress:{countryCode:'AT',line1:'Test',townOrCity:'Wien',postalOrZipCode:'1010'}});
+ assert.equal(Number(q.shippingOptions[0].cost.amount),7.92);assert.equal(Number(q.shippingOptions[0].items.amount),31.61);assert.equal(q.supplier,'gelato');
+ c.gelato.request=async()=>({orderType:'draft',id:'remote1',items:[]});assert.equal((await c.order('gelato_remote1')).status,'draft');
+ }finally{if(before===undefined)delete process.env.GELATO_API_KEY;else process.env.GELATO_API_KEY=before;}
+});

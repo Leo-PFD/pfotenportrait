@@ -2,6 +2,7 @@ import http from 'node:http';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {dirname,join,extname,resolve} from 'node:path';
 import {readFile,stat} from 'node:fs/promises';
+import {Suppliers} from './lib/suppliers.mjs';
 import {ProdigiClient,ApiError} from './lib/prodigi.mjs';
 import {Catalogue} from './lib/catalogue.mjs';
 import {printCheck} from './lib/print.mjs';
@@ -13,7 +14,7 @@ const root=dirname(fileURLToPath(import.meta.url));
 function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));}
 async function body(req,limit=100000){const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>limit)throw new ApiError('Die Anfrage ist zu groß.',413);chunks.push(chunk);}return Buffer.concat(chunks);}
 function parse(raw){try{return JSON.parse(raw);}catch{throw new ApiError('Ungültiges JSON.');}}
-export function createApp({env=process.env,client=new ProdigiClient(),store,catalogue=new Catalogue(client)}={}){
+export function createApp({env=process.env,client=new Suppliers(),store,catalogue=new Catalogue(client)}={}){
   const dataDir=resolve(env.DATA_DIR||join(root,'data'));store ||= new Store(dataDir);
   const secret=env.ADMIN_TOKEN||derivedSecret(client.key,'admin');
   const webhookSecret=env.PRODIGI_WEBHOOK_SECRET||derivedSecret(client.key,'webhooks');const publicUrl=(env.PUBLIC_BASE_URL||'').replace(/\/$/,'');

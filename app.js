@@ -103,14 +103,14 @@ function renderSizes() {
   document.querySelector('#product-description').textContent = p.description;
   const a = selectedVariant.printArea;
   document.querySelector('#print-format-note').textContent = p.id === 'framed'
-    ? `Rahmenformat ${size} · Motivfläche ${cm(a.widthMm)} × ${cm(a.heightMm)} cm, mit weißem Passepartout.`
+    ? (a.widthMm === selectedVariant.widthMm ? `Rahmenformat ${size}, schwarzer Holzrahmen ohne Passepartout. Das Motiv wird randlos zugeschnitten.` : `Rahmenformat ${size} · Motivfläche ${cm(a.widthMm)} × ${cm(a.heightMm)} cm, mit weißem Passepartout.`)
     : `Tatsächliches Druckformat: ${size}. Das Motiv füllt die Fläche randlos aus und wird dafür bei Bedarf mittig zugeschnitten.`;
   const mockup = document.querySelector('.artwork-mockup');
   mockup.style.aspectRatio = `${selectedVariant.widthMm} / ${selectedVariant.heightMm}`;
-  mockup.style.setProperty('--motif-width', `${a.widthMm / selectedVariant.widthMm * 100}%`);
-  mockup.style.setProperty('--motif-height', `${a.heightMm / selectedVariant.heightMm * 100}%`);
-  mockup.style.setProperty('--motif-left', `${(1 - a.widthMm / selectedVariant.widthMm) * 50}%`);
-  mockup.style.setProperty('--motif-top', `${(1 - a.heightMm / selectedVariant.heightMm) * 50}%`);
+  mockup.style.setProperty('--motif-width', `${Math.min(96,a.widthMm / selectedVariant.widthMm * 100)}%`);
+  mockup.style.setProperty('--motif-height', `${Math.min(96,a.heightMm / selectedVariant.heightMm * 100)}%`);
+  mockup.style.setProperty('--motif-left', `${Math.max(2,(1 - a.widthMm / selectedVariant.widthMm) * 50)}%`);
+  mockup.style.setProperty('--motif-top', `${Math.max(2,(1 - a.heightMm / selectedVariant.heightMm) * 50)}%`);
   updateQuality();
 }
 function renderPrice() {

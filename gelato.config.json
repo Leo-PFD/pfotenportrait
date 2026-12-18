@@ -1,0 +1,20 @@
+{
+  "GLOBAL-BOXM-12X16": {
+    "uid": "frame_and_poster_mounted_product_frs_300x400-mm_frc_black_frm_wood_frp_w12xt22-mm_gt_plexiglass__pf_300x400-mm_pt_200-gsm-uncoated_cl_4-0_ct_none_prt_none_ver",
+    "name": "Gerahmtes Premium-Mattposter, schwarzer Holzrahmen, ohne Passepartout",
+    "widthMm": 300,
+    "heightMm": 400
+  },
+  "GLOBAL-BOXM-24X32": {
+    "uid": "frame_and_poster_mounted_product_frs_600x800-mm_frc_black_frm_wood_frp_w12xt22-mm_gt_plexiglass__pf_600x800-mm_pt_200-gsm-uncoated_cl_4-0_ct_none_prt_none_ver",
+    "name": "Gerahmtes Premium-Mattposter, schwarzer Holzrahmen, ohne Passepartout",
+    "widthMm": 600,
+    "heightMm": 800
+  },
+  "GLOBAL-BOXM-16X24": {
+    "uid": "framed_poster_mounted_400x600-mm-16x24-inch_black_wood_w12xt22-mm_plexiglass_400x600-mm-16x24-inch_200-gsm-80lb-uncoated_4-0_ver",
+    "name": "Gerahmtes Premium-Mattposter, schwarzer Holzrahmen, ohne Passepartout",
+    "widthMm": 400,
+    "heightMm": 600
+  }
+}
