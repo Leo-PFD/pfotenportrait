@@ -56,3 +56,7 @@
 .artwork-mockup[data-finish="framed"] .print-surface{padding:0;border:2cqw solid #282725;background:#f5f2e9;box-shadow:1px 1px 0 #706b62,3px 5px 8px #302b2136,inset 0 0 0 1px #b4aa9870}
 .artwork-mockup[data-finish="framed"] .print-surface img{position:absolute;inset:4cqw;width:calc(100% - 8cqw);height:calc(100% - 8cqw);object-fit:cover;box-shadow:0 0 0 1px #d6cebe,0 -1px 2px #51493b25}
 .artwork-mockup[data-finish="framed"] .print-surface:after{content:'';position:absolute;inset:4cqw;pointer-events:none;z-index:3;background:linear-gradient(115deg,#ffffff14,transparent 45%,#221b1108);box-shadow:inset 1px 1px 2px #423b2a1c}
+
+.canvas-image {position:relative}
+.canvas-pick {position:absolute;top:0;left:0;right:0;background:var(--green);color:white;border-radius:7px 7px 0 0;padding:4px 1px;font-size:clamp(10px,2.4vw,12px);font-weight:650;line-height:1.15}
+.product.selected .selected-check {bottom:auto;top:36px;right:10px}

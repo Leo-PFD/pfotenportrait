@@ -6,7 +6,7 @@ let product = 'Leinwand';
 let size = 'Größen werden geladen …';
 let catalogueData;
 let selectedVariant;
-let selectedSizeIndex = 0;
+let selectedSizeIndex = 1;
 let sourceDimensions = {width:1024,height:1536};
 let qualityRequest = 0;
 let photoUrl;
@@ -28,7 +28,7 @@ const rooms = [
 let roomIndex=0,roomRequest=0;
 function updateScale(){
  const room=rooms[roomIndex],mockup=document.querySelector('.artwork-mockup');
- const widthCm=(selectedVariant?.widthMm||304.8)/10;
+ const widthCm=(selectedVariant?.widthMm||406.4)/10;
  // Zoom the complete room, preserving the artwork-to-furniture scale.
  const zoom=1+Math.max(0,Math.min(1,(60.96-widthCm)/30.96))*.14;
  const template=document.querySelector('.room-template');
