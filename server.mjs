@@ -1,3 +1,4 @@
+import {createMai} from './lib/mai.mjs';
 import http from 'node:http';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {dirname,join,extname,resolve} from 'node:path';
@@ -14,11 +15,12 @@ const root=dirname(fileURLToPath(import.meta.url));
 function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));}
 async function body(req,limit=100000){const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>limit)throw new ApiError('Die Anfrage ist zu groß.',413);chunks.push(chunk);}return Buffer.concat(chunks);}
 function parse(raw){try{return JSON.parse(raw);}catch{throw new ApiError('Ungültiges JSON.');}}
-export function createApp({env=process.env,client=new Suppliers(),store,catalogue=new Catalogue(client)}={}){
+export function createApp({env=process.env,maiFetch,client=new Suppliers(),store,catalogue=new Catalogue(client)}={}){
   const dataDir=resolve(env.DATA_DIR||join(root,'data'));store ||= new Store(dataDir);
   const secret=env.ADMIN_TOKEN||derivedSecret(client.key,'admin');
   const webhookSecret=env.PRODIGI_WEBHOOK_SECRET||derivedSecret(client.key,'webhooks');const publicUrl=(env.PUBLIC_BASE_URL||'').replace(/\/$/,'');
   const service=new FulfilmentService({client,catalogue,store,dataDir,publicUrl,secret,liveEnabled:env.LIVE_FULFILMENT_ENABLED==='true'});
+  const mai=createMai(env,store.db,maiFetch);
   const rates=new Map();
   const server=http.createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');
@@ -31,6 +33,15 @@ export function createApp({env=process.env,client=new Suppliers(),store,catalogu
         if(count>90)throw new ApiError('Zu viele Anfragen. Bitte kurz warten.',429,'rate_limited');
         if(path.startsWith('/api/admin/')){if(!secret||!equal(req.headers.authorization,'Bearer '+secret))throw new ApiError('Nicht autorisiert.',401,'unauthorized');}
         else if(req.method!=='GET'&&req.headers.origin&&req.headers.origin!==publicUrl&&!(env.NODE_ENV!=='production'&&req.headers.origin==='http://'+req.headers.host))throw new ApiError('Anfrage nicht erlaubt.',403);
+        if(path==='/api/portrait' && req.method==='GET') return json(res,200,{enabled:mai.enabled});
+        if(path==='/api/portrait' && req.method==='POST'){
+          if(req.headers['x-portrait-preview']!=='1') throw new ApiError('Anfrage nicht erlaubt.',403);
+          const controller=new AbortController();
+          res.once('close',()=>controller.abort());
+          const png=await mai.edit(req.headers['content-type'],()=>body(req,15*1024*1024),controller.signal);
+          res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'private, no-store'});
+          return res.end(png);
+        }
         if(path==='/api/catalogue'&&req.method==='GET')return json(res,200,await catalogue.publicCatalogue());
         if(path==='/api/checkout/quote'&&req.method==='POST'){
           const input=parse(await body(req));

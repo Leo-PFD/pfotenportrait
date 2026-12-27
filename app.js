@@ -61,14 +61,14 @@ function updateProductPreview() {
 
 // Reuse the room for any uploaded photo or future AI-generated artwork URL.
 // This compositor never calls an image-generation service.
-async function setArtwork(url, description = 'Dein persönliches Hundemotiv') {
+async function setArtwork(url, description = 'Dein persönliches Hundemotiv', signal) {
   const request = ++artworkRequest;
   const resolved = new URL(url, document.baseURI);
   if (!['https:', 'http:', 'blob:'].includes(resolved.protocol)) throw new Error('Ungültige Bildadresse.');
   const image = new Image();
   image.src = resolved.href;
   await image.decode();
-  if (request !== artworkRequest) return;
+  if (request !== artworkRequest || signal?.aborted) return;
   document.querySelector('#product-artwork').src = resolved.href;
   sourceDimensions = {width:image.naturalWidth,height:image.naturalHeight};
   updateQuality();
@@ -82,6 +82,7 @@ document.querySelector('#reset-artwork').addEventListener('click', () => {
 });
 document.querySelector('#use-photo').addEventListener('click', async () => {
   if (!photoUrl) return;
+  cancelEdit();
   try {
     await setArtwork(photoUrl);
     uploadDialog.close();
@@ -189,27 +190,84 @@ function showInfo(title, text) {
 }
 document.querySelector('#account').addEventListener('click', () => showInfo('Dein persönliches Pfotenportrait', 'Für die Fotoauswahl brauchst du kein Kundenkonto. Wähle dein Lieblingsfoto aus und entdecke die verfügbaren Produkte.'));
 document.querySelector('#cart-button').addEventListener('click', () => showInfo('Dein Warenkorb ist noch leer.', 'Der Shop wird gerade vorbereitet. Du kannst dein Foto bereits auswählen und Produkte entdecken. Bestellungen und Zahlungen sind noch nicht freigeschaltet.'));
+const maiButton = document.querySelector('#mai-create');
+const maiStatus = document.querySelector('#mai-status');
+const maiOptions = document.querySelector('#mai-options');
+let selectedPhoto, pendingEdit, selection = 0, generatedUrl, maiEnabled = false;
+fetch('/api/portrait').then(r => r.ok ? r.json() : null).then(config => {
+  maiEnabled = config?.enabled === true;
+  maiOptions.hidden = !(maiEnabled && selectedPhoto);
+}).catch(() => { /* Local previews remain available offline. */ });
+
+function cancelEdit() {
+  pendingEdit?.abort();
+  pendingEdit = null;
+  maiButton.disabled = false;
+  maiStatus.textContent = '';
+}
+uploadDialog.addEventListener('close', cancelEdit);
+maiButton.addEventListener('click', async () => {
+  if (!selectedPhoto || pendingEdit) return;
+  const controller = pendingEdit = new AbortController();
+  const error = document.querySelector('#upload-error');
+  error.textContent = '';
+  maiButton.disabled = true;
+  maiStatus.textContent = 'Dein Porträt wird erstellt …';
+  let url;
+  try {
+    const response = await fetch('/api/portrait', {
+      method:'POST', headers:{'X-Portrait-Preview':'1'}, body:selectedPhoto, signal:controller.signal
+    });
+    if (!response.ok) {
+      const problem = await response.json();
+      if (!controller.signal.aborted) error.textContent = problem.message || 'Vorschau nicht verfügbar.';
+      return;
+    }
+    const blob = await response.blob();
+    if (controller.signal.aborted) return;
+    url = URL.createObjectURL(blob);
+    await setArtwork(url, 'Dein KI-Badezimmerporträt', controller.signal);
+    if (controller.signal.aborted) return;
+    if (generatedUrl) URL.revokeObjectURL(generatedUrl);
+    generatedUrl = url;
+    url = undefined;
+    uploadDialog.close();
+    document.querySelector('.product-scene').scrollIntoView({block:'center'});
+  } catch {
+    if (!controller.signal.aborted) error.textContent = 'KI-Vorschau nicht verfügbar. Bitte später erneut versuchen.';
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+    if (pendingEdit === controller) cancelEdit();
+  }
+});
+
 function selectPhoto(file) {
   const error = document.querySelector('#upload-error');
   error.textContent = '';
   if (!file) return;
+  const version = ++selection;
+  cancelEdit();
+  selectedPhoto = null;
+  maiOptions.hidden = true;
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { error.textContent = 'Bitte wähle ein Foto im JPG-, PNG- oder WebP-Format.'; input.value = ''; return; }
   if (file.size > 15 * 1024 * 1024) { error.textContent = 'Dein Foto ist zu groß. Bitte wähle eine Datei mit maximal 15 MB.'; input.value = ''; return; }
   const candidate = URL.createObjectURL(file);
   const image = new Image();
   image.onload = () => {
+    if (version !== selection) return URL.revokeObjectURL(candidate);
+    selectedPhoto = file;
+    maiOptions.hidden = !maiEnabled;
     if (photoUrl && document.querySelector('#product-artwork').src !== photoUrl) URL.revokeObjectURL(photoUrl);
     photoUrl = candidate;
     document.querySelector('#preview-image').src = candidate;
     document.querySelector('#photo-name').textContent = file.name;
-    sourceDimensions = {width:image.naturalWidth,height:image.naturalHeight};
-    updateQuality();
+
     document.querySelector('#photo-preview').hidden = false;
     document.querySelector('#drop-zone').hidden = true;
     document.querySelector('#drop-zone').style.display = 'none';
     updateSelection();
   };
-  image.onerror = () => { URL.revokeObjectURL(candidate); error.textContent = 'Dieses Foto konnte nicht geöffnet werden. Bitte wähle eine andere Datei.'; input.value = ''; };
+  image.onerror = () => { URL.revokeObjectURL(candidate); if (version !== selection) return; error.textContent = 'Dieses Foto konnte nicht geöffnet werden. Bitte wähle eine andere Datei.'; input.value = ''; };
   image.src = candidate;
 }
 input.addEventListener('change', () => selectPhoto(input.files[0]));

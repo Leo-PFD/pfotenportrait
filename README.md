@@ -9,7 +9,7 @@ Node-Backend mit Prodigi Print API v5. Docker-Port: 8080. Persistentes Volume: /
 Produkt- und Größenwahl, lokale Fotovorschau (JPG/PNG/WebP bis 15 MB), FAQ und responsive Darstellung. Die große Produktvorschau setzt jedes Motiv in dieselbe feste Wohnzimmer-Vorlage ein. Leinwand, schwarzer Rahmen mit Passepartout und Poster werden im Browser komponiert. Ein hochgeladenes Foto lässt sich mit „Foto im Wohnzimmer ansehen“ direkt einsetzen. Hierfür gibt es keine KI-Anfrage und keine Serverübertragung.
 
 ## Status
-Vorabversion. Prodigi-Katalog, Druckprüfung, Kostenangebote, Bestellentwürfe, Status/Tracking und signierte Rückmeldungen sind implementiert. KI-Bildgenerierung und Stripe-Checkout sind noch nicht angeschlossen. Die Produktionsfreigabe ist bis zur geprüften Zahlungsanbindung gesperrt. Die normale Fotovorschau bleibt lokal im Browser. Druckdateien können über die geschützte interne Schnittstelle hochgeladen werden. Es werden keine öffentlichen Bestellungen angenommen und keine Zahlungen ausgelöst. API-Schlüssel gehören ausschließlich in serverseitige Umgebungsvariablen.
+Vorabversion. Prodigi-Katalog, Druckprüfung, Kostenangebote, Bestellentwürfe, Status/Tracking und signierte Rückmeldungen sind implementiert. Die optionale KI-Vorschau ist vorbereitet. Stripe-Checkout ist noch nicht angeschlossen. Die Produktionsfreigabe ist bis zur geprüften Zahlungsanbindung gesperrt. Die normale Fotovorschau bleibt lokal im Browser. Druckdateien können über die geschützte interne Schnittstelle hochgeladen werden. Es werden keine öffentlichen Bestellungen angenommen und keine Zahlungen ausgelöst. API-Schlüssel gehören ausschließlich in serverseitige Umgebungsvariablen.
 
 ## Bildassets
 Das aktuelle Motiv wurde mit dem eingebauten Bildgenerator aus dem Nutzerfoto aufbereitet. Bearbeitungsauftrag: Hund, Pose, Zahnbürste und Klopapierrolle erhalten; Rahmen, Passepartout und Glasreflexionen entfernen; Perspektive begradigen, neutrales weiches Licht, natürliche Fellstruktur und zurückhaltende Farben. Portraitformat 2:3. Datei: assets/badezimmer-hund.jpg. Produktdetails: Leinwandstruktur, schwarzer Rahmen, gerollte Posterecke.
@@ -24,8 +24,30 @@ Die Integration für ein fertiges Motiv lautet:
 await window.PfotenportraitPreview.setArtwork(artworkUrl, 'Beschreibung des Motivs');
 ```
 
-Das Bild wird zunächst dekodiert und erst danach in die bestehende Szene eingesetzt. Schnell nacheinander eintreffende Motive überschreiben ein neueres Ergebnis nicht. JPG, PNG und WebP werden im Upload geprüft. Blob-URLs ermöglichen die Vorschau ohne Upload zum Server. Einbindung eines späteren KI-Backends: das einmal erstellte Kunstwerk über `setArtwork` weiterreichen; die Raumvorschau selbst ruft keine Bild-KI auf.
+Das Bild wird zunächst dekodiert und erst danach in die bestehende Szene eingesetzt. Schnell nacheinander eintreffende Motive überschreiben ein neueres Ergebnis nicht. JPG, PNG und WebP werden im Upload geprüft. Blob-URLs ermöglichen die Vorschau ohne Upload zum Server. Die optionale KI-Vorschau übergibt das Ergebnis ebenfalls an `setArtwork`.
 
 Platzierung und Produktmaterialien stehen in `style.css` unter „Permanent room template“. Die feste 3:4-Szene wird an Desktop und Smartphone proportional beschnitten; Wand, Sofa und Kunstwerk bleiben im selben Koordinatensystem.
 
 Einmaliger Hintergrund-Prompt: Fotorealistisches europäisches Wohnzimmer mit leerer warmweißer Wand im oberen Teil, Leinensofa mit cremefarbenen und olivgrünen Kissen im unteren Teil, Pflanze links, weichem Tageslicht, ohne Kunstwerk oder Rahmen an der Wand. Die Mitte bleibt frei für die programmatische Produktdarstellung.
+
+## Microsoft Foundry – optionale KI-Vorschau
+
+In Microsoft Foundry **MAI-Image-2.7** (Preview) bereitstellen. In Coolify für die App folgende Laufzeitvariablen setzen, den Schlüssel als Secret hinterlegen und neu deployen.
+
+```dotenv
+MAI_ENABLED=true
+MAI_ENDPOINT=https://RESSOURCENNAME.services.ai.azure.com
+MAI_DEPLOYMENT=NAME-DES-DEPLOYMENTS
+MAI_API_KEY=
+MAI_DAILY_LIMIT=20
+PUBLIC_BASE_URL=https://SHOP-HOSTNAME
+```
+
+PUBLIC_BASE_URL muss der aktuellen Shop-Origin entsprechen. Beim Domainwechsel anpassen. Zum Abschalten MAI_ENABLED=false setzen und neu deployen. Ohne vollständige Konfiguration bleibt nur die lokale Vorschau sichtbar. GET /api/portrait gibt lediglich den Aktivierungsstatus zurück, prüft keine Azure-Zugangsdaten.
+
+Der zusätzliche Button sendet das ausgewählte Einzelbild an POST /api/portrait. Der Server prüft Format und Größe, korrigiert die Ausrichtung, entfernt Metadaten und sendet ein JPEG mit maximal 1536 Pixeln Kantenlänge an /mai/v1/images/edits. Das zurückgelieferte PNG bleibt eine Vorschau im Browser. Keine dauerhafte Ablage der Fotos durch diese Route, keine Druckfreigabe. Azure-Verarbeitung und Datenschutzhinweise vor Freischaltung prüfen.
+
+Standardmäßig 20 Azure-Versuche pro UTC-Tag für den gesamten Shop inklusive fehlgeschlagener Aufrufe. Zähler in der bestehenden SQLite-Datenbank, /app/data persistent einbinden. Ein aktiver Auftrag pro Prozess. Vor öffentlichem Start zusätzlich Besucherraten am Proxy begrenzen und Azure-Budgetalarme konfigurieren. Proxy für 15 MiB Uploads und über 90 Sekunden Antwortzeit auslegen.
+
+Test mit node --test test/mai.test.mjs ohne echte Azure-Kosten. Danach mit eigenem Testfoto den neuen Button, Motivtreue und Bildausschnitt in allen Druckgrößen kontrollieren.
+[Microsoft-Dokumentation](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-mai-image)
