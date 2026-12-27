@@ -13,6 +13,30 @@ let photoUrl;
 let artworkDescription = 'lockiger Hund mit Zahnbürste und Klopapierrolle im Badezimmer';
 const defaultArtwork = 'assets/badezimmer-hund.jpg';
 let artworkRequest = 0;
+let printSource;
+const printChoice = document.querySelector('#print-choice');
+const savePrint = document.querySelector('#save-print');
+const reference = document.querySelector('#print-reference');
+savePrint.addEventListener('click', async () => {
+  const source = printSource;
+  if (!source || savePrint.disabled) return;
+  savePrint.disabled = true;
+  reference.textContent = 'Motiv wird gespeichert …';
+  try {
+    const response = await fetch('/api/portrait/print', {
+      method:'POST', headers:{'X-Portrait-Token':source.token}, body:source.blob
+    });
+    const data = await response.json();
+    if (source !== printSource) return;
+    if (!response.ok || !data.artworkId) throw Error();
+    reference.textContent = '24 Stunden vorgemerkt. Motiv-ID: ' + data.artworkId;
+    printChoice.dataset.artworkId = data.artworkId;
+  } catch {
+    if (source !== printSource) return;
+    reference.textContent = 'Speichern fehlgeschlagen. Bitte erneut versuchen oder die Vorschau neu erstellen.';
+    savePrint.disabled = false;
+  }
+});
 const finishes = {
   Leinwand: { finish: 'canvas', caption: 'Dein Motiv auf Leinwand' },
   Gerahmt: { finish: 'framed', caption: 'Dein Motiv im schwarzen Rahmen' },
@@ -61,7 +85,7 @@ function updateProductPreview() {
 
 // Reuse the room for any uploaded photo or future AI-generated artwork URL.
 // This compositor never calls an image-generation service.
-async function setArtwork(url, description = 'Dein persönliches Hundemotiv', signal) {
+async function setArtwork(url, description = 'Dein persönliches Hundemotiv', signal, source) {
   const request = ++artworkRequest;
   const resolved = new URL(url, document.baseURI);
   if (!['https:', 'http:', 'blob:'].includes(resolved.protocol)) throw new Error('Ungültige Bildadresse.');
@@ -69,6 +93,11 @@ async function setArtwork(url, description = 'Dein persönliches Hundemotiv', si
   image.src = resolved.href;
   await image.decode();
   if (request !== artworkRequest || signal?.aborted) return;
+  printSource = source;
+  printChoice.hidden = !source;
+  delete printChoice.dataset.artworkId;
+  reference.textContent = '';
+  savePrint.disabled = false;
   document.querySelector('#product-artwork').src = resolved.href;
   sourceDimensions = {width:image.naturalWidth,height:image.naturalHeight};
   updateQuality();
@@ -154,6 +183,10 @@ async function updateQuality() {
     const result = await response.json();
     if (id !== qualityRequest) return;
     status.dataset.quality = result.quality;
+    if (printSource && !result.readyForPrint) {
+      status.textContent = 'Geringe Auflösung (' + result.effectiveDpi + ' PPI). Der Druck kann unscharf wirken. Wir verwenden das Original ohne Hochskalierung.';
+      return;
+    }
     status.textContent = `${result.message} Empfohlen: ${result.recommendedPixels.width.toLocaleString('de-AT')} × ${result.recommendedPixels.height.toLocaleString('de-AT')} Pixel.`;
   } catch {
     if (id === qualityRequest) status.textContent = 'Die Auflösung konnte gerade nicht geprüft werden.';
@@ -226,7 +259,7 @@ maiButton.addEventListener('click', async () => {
     const blob = await response.blob();
     if (controller.signal.aborted) return;
     url = URL.createObjectURL(blob);
-    await setArtwork(url, 'Dein KI-Badezimmerporträt', controller.signal);
+    await setArtwork(url, 'Dein KI-Badezimmerporträt', controller.signal, {blob,token:response.headers.get('X-Portrait-Token')});
     if (controller.signal.aborted) return;
     if (generatedUrl) URL.revokeObjectURL(generatedUrl);
     generatedUrl = url;

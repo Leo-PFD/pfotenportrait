@@ -1,3 +1,5 @@
+import {createHash,randomUUID} from 'node:crypto';
+import {signAsset} from './lib/security.mjs';
 import {createMai} from './lib/mai.mjs';
 import http from 'node:http';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -21,6 +23,16 @@ export function createApp({env=process.env,maiFetch,client=new Suppliers(),store
   const webhookSecret=env.PRODIGI_WEBHOOK_SECRET||derivedSecret(client.key,'webhooks');const publicUrl=(env.PUBLIC_BASE_URL||'').replace(/\/$/,'');
   const service=new FulfilmentService({client,catalogue,store,dataDir,publicUrl,secret,liveEnabled:env.LIVE_FULFILMENT_ENABLED==='true'});
   const mai=createMai(env,store.db,maiFetch);
+  let storeCleanup=()=>{};
+  if(store.db){
+    store.db.exec('CREATE TABLE IF NOT EXISTS portraits(id TEXT PRIMARY KEY, expires INTEGER, png BLOB)');
+    const cleanup=()=>store.db.prepare('DELETE FROM portraits WHERE expires<=?').run(Date.now());
+    cleanup();
+    const timer=setInterval(cleanup,3600000);
+    timer.unref();
+    storeCleanup=()=>clearInterval(timer);
+  }
+  const previewSecret=secret || randomUUID();
   const rates=new Map();
   const server=http.createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');
@@ -39,8 +51,22 @@ export function createApp({env=process.env,maiFetch,client=new Suppliers(),store
           const controller=new AbortController();
           res.once('close',()=>controller.abort());
           const png=await mai.edit(req.headers['content-type'],()=>body(req,15*1024*1024),controller.signal);
+          const id=randomUUID();
+          const expires=Math.floor(Date.now()/1000)+86400;
+          const digest=createHash('sha256').update(png).digest('hex');
+          const proof=signAsset('mai:'+id+':'+digest,expires,previewSecret);
+          res.setHeader('X-Portrait-Token',[id,expires,proof].join('.'));
           res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'private, no-store'});
           return res.end(png);
+        }
+        if(path==='/api/portrait/print' && req.method==='POST'){
+          const [id,expires,proof]=(req.headers['x-portrait-token']||'').split('.');
+          if(!/^[a-f0-9-]{36}$/.test(id))throw new ApiError('Vorschau fehlt.',403);
+          const png=await body(req,32*1024*1024);
+          const digest=createHash('sha256').update(png).digest('hex');
+          if(!verifyAsset('mai:'+id+':'+digest,expires,proof,previewSecret))
+            throw new ApiError('Vorschau ungültig oder abgelaufen. Bitte erneut erstellen.',403);
+          return json(res,200,await service.savePortrait(id,png));
         }
         if(path==='/api/catalogue'&&req.method==='GET')return json(res,200,await catalogue.publicCatalogue());
         if(path==='/api/checkout/quote'&&req.method==='POST'){
@@ -68,8 +94,8 @@ export function createApp({env=process.env,maiFetch,client=new Suppliers(),store
         throw new ApiError('Endpunkt nicht gefunden.',404);
       }
       if(path.startsWith('/print-assets/')&&req.method==='GET'){
-        const m=path.match(/^\/print-assets\/([a-f0-9-]{36})\.jpg$/);if(!m||!secret||!verifyAsset(m[1],url.searchParams.get('expires'),url.searchParams.get('signature'),secret))throw new ApiError('Bildlink ungültig oder abgelaufen.',403);
-        const file=await readFile(join(dataDir,'prepared',m[1]+'.jpg'));res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'private, max-age=3600'});return res.end(file);
+        const m=path.match(/^\/print-assets\/([a-f0-9-]{36})\.(jpg|png)$/);if(!m||!secret||!verifyAsset(m[1],url.searchParams.get('expires'),url.searchParams.get('signature'),secret))throw new ApiError('Bildlink ungültig oder abgelaufen.',403);
+        const file=await readFile(join(dataDir,'prepared',m[1]+'.'+m[2]));res.writeHead(200,{'Content-Type':m[2]==='png'?'image/png':'image/jpeg','Cache-Control':'private, max-age=3600'});return res.end(file);
       }
       if(!['GET','HEAD'].includes(req.method))throw new ApiError('Methode nicht erlaubt.',405);
       // Explicit allowlist prevents .env, source, SQLite files and original photos from being served.
@@ -77,6 +103,7 @@ export function createApp({env=process.env,maiFetch,client=new Suppliers(),store
       const data=await readFile(file);const type={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp'}[extname(file)];res.writeHead(200,{'Content-Type':type,'Cache-Control':path.startsWith('/assets/')?'public, max-age=86400':'no-cache'});res.end(req.method==='HEAD'?undefined:data);
     }catch(error){const status=error.code==='ENOENT'?404:(error.status||500);json(res,status,{error:error.code==='ENOENT'?'not_found':error.code||'internal_error',message:status===500?'Die Anfrage konnte nicht verarbeitet werden.':error.message,...(error.details?{details:error.details}:{})});}
   });
+  server.once("close",storeCleanup);
   server.requestTimeout=30000;server.headersTimeout=10000;
   return {server,store,catalogue,service};
 }
