@@ -1,8 +1,10 @@
 import {Payments} from './lib/payments.mjs';
+import {Accounts} from './lib/accounts.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {signAsset} from './lib/security.mjs';
 import {createMai} from './lib/mai.mjs';
 import http from 'node:http';
+import {isIP} from 'node:net';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {dirname,join,extname,resolve} from 'node:path';
 import {readFile,stat} from 'node:fs/promises';
@@ -25,6 +27,7 @@ export function createApp({env=process.env,maiFetch,stripe,client=new Suppliers(
   const service=new FulfilmentService({client,catalogue,store,dataDir,publicUrl,secret,liveEnabled:env.LIVE_FULFILMENT_ENABLED==='true'});
   const mai=createMai(env,store.db,maiFetch);
   const payments=new Payments({env,store,catalogue,service,secret,stripe});
+  const accounts=new Accounts({store,env});
   let storeCleanup=()=>{};
   if(store.db){
     store.db.exec('CREATE TABLE IF NOT EXISTS portraits(id TEXT PRIMARY KEY, expires INTEGER, png BLOB)');
@@ -43,12 +46,50 @@ export function createApp({env=process.env,maiFetch,stripe,client=new Suppliers(
       const url=new URL(req.url,'http://localhost');const path=url.pathname;
       if(path==='/api/health')return json(res,200,{ok:true});
       if(path.startsWith('/api/')){
-        const ip=req.socket.remoteAddress;const key=ip+'|'+Math.floor(Date.now()/60000);const count=(rates.get(key)||0)+1;rates.set(key,count);if(rates.size>2000)for(const k of rates.keys())if(!k.endsWith('|'+Math.floor(Date.now()/60000)))rates.delete(k);
+        const forwarded=String(req.headers['x-forwarded-for']||'').split(',').at(-1).trim();
+        const ip=env.TRUST_PROXY==='true'&&isIP(forwarded)?forwarded:req.socket.remoteAddress;req.clientIp=ip;
+        const key=ip+'|'+Math.floor(Date.now()/60000);const count=(rates.get(key)||0)+1;rates.set(key,count);if(rates.size>2000)for(const k of rates.keys())if(!k.endsWith('|'+Math.floor(Date.now()/60000)))rates.delete(k);
         if(count>90)throw new ApiError('Zu viele Anfragen. Bitte kurz warten.',429,'rate_limited');
         if(path.startsWith('/api/admin/')){if(!secret||!equal(req.headers.authorization,'Bearer '+secret))throw new ApiError('Nicht autorisiert.',401,'unauthorized');}
         else if(req.method!=='GET'&&req.headers.origin&&req.headers.origin!==publicUrl&&!(env.NODE_ENV!=='production'&&req.headers.origin==='http://'+req.headers.host))throw new ApiError('Anfrage nicht erlaubt.',403);
         if(path==='/api/payments/config'&&req.method==='GET')return json(res,200,{enabled:payments.enabled});
-        if(path==='/api/checkout/session'&&req.method==='POST')return json(res,201,await payments.create(parse(await body(req)),req.headers['x-portrait-token']));
+        if(path.startsWith('/api/auth/')&&req.method==='POST'){
+          if(!String(req.headers['content-type']||'').startsWith('application/json'))throw new ApiError('JSON erwartet.',415);
+          const input=parse(await body(req,10000));
+          if(path==='/api/auth/register')return json(res,201,await accounts.register(req,res,input));
+          if(path==='/api/auth/login')return json(res,200,await accounts.login(req,res,input));
+          if(path==='/api/auth/recover')return json(res,200,await accounts.recover(req,res,input));
+          if(path==='/api/auth/logout')return json(res,200,accounts.logout(req,res));
+          if(path==='/api/auth/password')return json(res,200,await accounts.changePassword(req,input));
+        }
+        if(path==='/api/account'&&req.method==='GET'){const s=accounts.session(req);return json(res,200,s?{user:s.user,csrf:s.csrf}:{user:null});}
+        if(path==='/api/account'&&req.method==='PATCH')return json(res,200,accounts.profile(req,parse(await body(req,10000))));
+        if(path==='/api/account/orders'&&req.method==='GET')return json(res,200,{orders:payments.customerOrders(accounts.require(req).user.id)});
+        if(path==='/api/account/orders/claim'&&req.method==='POST'){const s=accounts.require(req,true),b=parse(await body(req,1000));return json(res,200,payments.claim(s.user.id,b.orderId,b.token));}
+        const accountOrder=path.match(/^\/api\/account\/orders\/([a-f0-9-]{36})(\/image)?$/);
+        if(accountOrder&&req.method==='GET'){
+          const s=accounts.require(req),order=await payments.customerOrder(s.user.id,accountOrder[1]);
+          if(!accountOrder[2])return json(res,200,order);
+          const row=store.db.prepare('SELECT png FROM portraits WHERE id=? AND expires>?').get(payments.row(order.orderId).payload.artworkId,Date.now());
+          if(!row)throw new ApiError('Motiv nicht mehr verfügbar.',404);res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'private, no-store'});return res.end(Buffer.from(row.png));
+        }
+        if(path==='/api/account/artworks'&&req.method==='GET')return json(res,200,{artworks:accounts.artworks(accounts.require(req).user.id)});
+        const accountArt=path.match(/^\/api\/account\/artworks\/([a-f0-9-]{36})(\/restore)?$/);
+        if(accountArt&&['GET','DELETE'].includes(req.method)){
+          const s=accounts.require(req,req.method==='DELETE'),id=accountArt[1];
+          if(!accounts.ownsArtwork(s.user.id,id))throw new ApiError('Motiv nicht gefunden.',404);
+          if(req.method==='DELETE'){store.db.prepare('DELETE FROM customer_artworks WHERE user_id=? AND artwork_id=?').run(s.user.id,id);return json(res,200,{ok:true});}
+          const row=store.db.prepare('SELECT png FROM portraits WHERE id=? AND expires>?').get(id,Date.now());if(!row)throw new ApiError('Motiv nicht mehr verfügbar.',410);
+          if(accountArt[2]){const expires=Math.floor(Date.now()/1000)+86400,digest=createHash('sha256').update(row.png).digest('hex');return json(res,200,{artworkId:id,token:[id,expires,signAsset('mai:'+id+':'+digest,expires,previewSecret)].join('.')});}
+          res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'private, no-store'});return res.end(Buffer.from(row.png));
+        }
+        if(path==='/api/checkout/session'&&req.method==='POST'){
+          accounts.checkWrite(req);const input=parse(await body(req)),s=accounts.session(req);
+          if(s)input.email=s.user.email;
+          const result=await payments.create(input,req.headers['x-portrait-token'],s?.user.id||null);
+          if(s){accounts.saveArtwork(s.user.id,input.artworkId);if(input.saveAddress===true)accounts.saveAddress(s.user.id,input.address);}
+          return json(res,201,result);
+        }
         const paymentMatch=path.match(/^\/api\/checkout\/([a-f0-9-]{36})$/);
         if(paymentMatch&&req.method==='GET')return json(res,200,await payments.status(paymentMatch[1],req.headers['x-checkout-token']));
         if(path==='/api/webhooks/stripe'&&req.method==='POST')return json(res,200,await payments.webhook(await body(req,1000000),req.headers['stripe-signature']));
@@ -76,7 +117,8 @@ export function createApp({env=process.env,maiFetch,stripe,client=new Suppliers(
           const digest=createHash('sha256').update(png).digest('hex');
           if(!verifyAsset('mai:'+id+':'+digest,expires,proof,previewSecret))
             throw new ApiError('Vorschau ungültig oder abgelaufen. Bitte erneut erstellen.',403);
-          return json(res,200,await service.savePortrait(id,png));
+          accounts.checkWrite(req);const saved=await service.savePortrait(id,png),session=accounts.session(req);if(session)accounts.saveArtwork(session.user.id,id);
+          return json(res,200,saved);
         }
         if(path==='/api/catalogue'&&req.method==='GET')return json(res,200,await catalogue.publicCatalogue());
         if(path==='/api/checkout/quote'&&req.method==='POST'){
@@ -109,13 +151,13 @@ export function createApp({env=process.env,maiFetch,stripe,client=new Suppliers(
       }
       if(!['GET','HEAD'].includes(req.method))throw new ApiError('Methode nicht erlaubt.',405);
       // Explicit allowlist prevents .env, source, SQLite files and original photos from being served.
-      let file;if(path==='/')file=join(root,'index.html');else if(['/style.css','/app.js'].includes(path))file=join(root,path.slice(1));else if(/^\/assets\/[a-zA-Z0-9_.-]+\.(jpg|jpeg|png|webp|svg)$/.test(path))file=join(root,path.slice(1));else throw new ApiError('Nicht gefunden.',404);
+      let file;if(path==='/')file=join(root,'index.html');else if(['/style.css','/app.js','/commerce.js'].includes(path))file=join(root,path.slice(1));else if(/^\/assets\/[a-zA-Z0-9_.-]+\.(jpg|jpeg|png|webp|svg)$/.test(path))file=join(root,path.slice(1));else throw new ApiError('Nicht gefunden.',404);
       const data=await readFile(file);const type={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp'}[extname(file)];res.writeHead(200,{'Content-Type':type,'Cache-Control':path.startsWith('/assets/')?'public, max-age=86400':'no-cache'});res.end(req.method==='HEAD'?undefined:data);
     }catch(error){const status=error.code==='ENOENT'?404:(error.status||500);json(res,status,{error:error.code==='ENOENT'?'not_found':error.code||'internal_error',message:status===500?'Die Anfrage konnte nicht verarbeitet werden.':error.message,...(error.details?{details:error.details}:{})});}
   });
   server.once("close",storeCleanup);
   server.requestTimeout=30000;server.headersTimeout=10000;
-  return {server,store,catalogue,service,payments};
+  return {server,store,catalogue,service,payments,accounts};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   const app=createApp();app.server.listen(Number(process.env.PORT)||8080,'0.0.0.0',()=>console.log('Pfotenportrait bereit.'));
