@@ -1,3 +1,4 @@
+import {Payments} from './lib/payments.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {signAsset} from './lib/security.mjs';
 import {createMai} from './lib/mai.mjs';
@@ -17,12 +18,13 @@ const root=dirname(fileURLToPath(import.meta.url));
 function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));}
 async function body(req,limit=100000){const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>limit)throw new ApiError('Die Anfrage ist zu groß.',413);chunks.push(chunk);}return Buffer.concat(chunks);}
 function parse(raw){try{return JSON.parse(raw);}catch{throw new ApiError('Ungültiges JSON.');}}
-export function createApp({env=process.env,maiFetch,client=new Suppliers(),store,catalogue=new Catalogue(client)}={}){
+export function createApp({env=process.env,maiFetch,stripe,client=new Suppliers(),store,catalogue=new Catalogue(client)}={}){
   const dataDir=resolve(env.DATA_DIR||join(root,'data'));store ||= new Store(dataDir);
   const secret=env.ADMIN_TOKEN||derivedSecret(client.key,'admin');
   const webhookSecret=env.PRODIGI_WEBHOOK_SECRET||derivedSecret(client.key,'webhooks');const publicUrl=(env.PUBLIC_BASE_URL||'').replace(/\/$/,'');
   const service=new FulfilmentService({client,catalogue,store,dataDir,publicUrl,secret,liveEnabled:env.LIVE_FULFILMENT_ENABLED==='true'});
   const mai=createMai(env,store.db,maiFetch);
+  const payments=new Payments({env,store,catalogue,service,secret,stripe});
   let storeCleanup=()=>{};
   if(store.db){
     store.db.exec('CREATE TABLE IF NOT EXISTS portraits(id TEXT PRIMARY KEY, expires INTEGER, png BLOB)');
@@ -45,6 +47,14 @@ export function createApp({env=process.env,maiFetch,client=new Suppliers(),store
         if(count>90)throw new ApiError('Zu viele Anfragen. Bitte kurz warten.',429,'rate_limited');
         if(path.startsWith('/api/admin/')){if(!secret||!equal(req.headers.authorization,'Bearer '+secret))throw new ApiError('Nicht autorisiert.',401,'unauthorized');}
         else if(req.method!=='GET'&&req.headers.origin&&req.headers.origin!==publicUrl&&!(env.NODE_ENV!=='production'&&req.headers.origin==='http://'+req.headers.host))throw new ApiError('Anfrage nicht erlaubt.',403);
+        if(path==='/api/payments/config'&&req.method==='GET')return json(res,200,{enabled:payments.enabled});
+        if(path==='/api/checkout/session'&&req.method==='POST')return json(res,201,await payments.create(parse(await body(req)),req.headers['x-portrait-token']));
+        const paymentMatch=path.match(/^\/api\/checkout\/([a-f0-9-]{36})$/);
+        if(paymentMatch&&req.method==='GET')return json(res,200,await payments.status(paymentMatch[1],req.headers['x-checkout-token']));
+        if(path==='/api/webhooks/stripe'&&req.method==='POST')return json(res,200,await payments.webhook(await body(req,1000000),req.headers['stripe-signature']));
+        if(path==='/api/admin/checkouts'&&req.method==='GET')return json(res,200,payments.list());
+        const paidDraft=path.match(/^\/api\/admin\/checkouts\/([a-f0-9-]{36})\/prepare$/);
+        if(paidDraft&&req.method==='POST')return json(res,200,await payments.prepare(paidDraft[1]));
         if(path==='/api/portrait' && req.method==='GET') return json(res,200,{enabled:mai.enabled});
         if(path==='/api/portrait' && req.method==='POST'){
           if(req.headers['x-portrait-preview']!=='1') throw new ApiError('Anfrage nicht erlaubt.',403);
@@ -105,7 +115,7 @@ export function createApp({env=process.env,maiFetch,client=new Suppliers(),store
   });
   server.once("close",storeCleanup);
   server.requestTimeout=30000;server.headersTimeout=10000;
-  return {server,store,catalogue,service};
+  return {server,store,catalogue,service,payments};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   const app=createApp();app.server.listen(Number(process.env.PORT)||8080,'0.0.0.0',()=>console.log('Pfotenportrait bereit.'));

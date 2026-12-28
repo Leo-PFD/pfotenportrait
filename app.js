@@ -31,6 +31,7 @@ savePrint.addEventListener('click', async () => {
     if (!response.ok || !data.artworkId) throw Error();
     reference.textContent = '24 Stunden vorgemerkt. Motiv-ID: ' + data.artworkId;
     printChoice.dataset.artworkId = data.artworkId;
+    document.querySelector('#checkout-open').hidden = !stripeEnabled;
   } catch {
     if (source !== printSource) return;
     reference.textContent = 'Speichern fehlgeschlagen. Bitte erneut versuchen oder die Vorschau neu erstellen.';
@@ -96,6 +97,7 @@ async function setArtwork(url, description = 'Dein persönliches Hundemotiv', si
   printSource = source;
   printChoice.hidden = !source;
   delete printChoice.dataset.artworkId;
+  document.querySelector('#checkout-open').hidden = true;
   reference.textContent = '';
   savePrint.disabled = false;
   document.querySelector('#product-artwork').src = resolved.href;
@@ -222,7 +224,7 @@ function showInfo(title, text) {
   infoDialog.showModal();
 }
 document.querySelector('#account').addEventListener('click', () => showInfo('Dein persönliches Pfotenportrait', 'Für die Fotoauswahl brauchst du kein Kundenkonto. Wähle dein Lieblingsfoto aus und entdecke die verfügbaren Produkte.'));
-document.querySelector('#cart-button').addEventListener('click', () => showInfo('Dein Warenkorb ist noch leer.', 'Der Shop wird gerade vorbereitet. Du kannst dein Foto bereits auswählen und Produkte entdecken. Bestellungen und Zahlungen sind noch nicht freigeschaltet.'));
+document.querySelector('#cart-button').addEventListener('click', () => {if(stripeEnabled && printChoice.dataset.artworkId) openCheckout();else showInfo('Dein Pfotenportrait', 'Erstelle zuerst dein KI-Motiv und bestätige es für den Druck. Danach kannst du deine Bestellung bezahlen.');});
 const maiButton = document.querySelector('#mai-create');
 const maiStatus = document.querySelector('#mai-status');
 const maiOptions = document.querySelector('#mai-options');
@@ -312,3 +314,41 @@ dropZone.addEventListener('drop', e => selectPhoto(e.dataTransfer.files[0]));
 updateSelection();
 
 loadCatalogue();
+
+let stripeEnabled=false;
+const checkoutDialog=document.querySelector('#checkout-dialog');
+fetch('/api/payments/config').then(r=>r.json()).then(c=>{stripeEnabled=c.enabled===true;document.querySelector('#checkout-open').hidden=!(stripeEnabled&&printChoice.dataset.artworkId);}).catch(()=>{});
+function openCheckout(){
+ if(!stripeEnabled||!printChoice.dataset.artworkId||!printSource?.token)return;
+ document.querySelector('#checkout-summary').textContent=product+' · '+size+' · '+money(selectedVariant.retailPrice);
+ document.querySelector('#checkout-error').textContent='';checkoutDialog.showModal();
+}
+document.querySelector('#checkout-open').addEventListener('click',openCheckout);
+let checkoutAttempt;
+document.querySelector('#checkout-form').addEventListener('submit',async e=>{
+ e.preventDefault();const button=document.querySelector('#checkout-pay'),error=document.querySelector('#checkout-error');
+ if(button.disabled||!printSource?.token)return;
+ button.disabled=true;error.textContent='';
+ const fields=Object.fromEntries(new FormData(e.target));
+ const order={artworkId:printChoice.dataset.artworkId,variantId:selectedVariant.id,name:fields.name,email:fields.email,address:{line1:fields.line1,line2:fields.line2,townOrCity:fields.townOrCity,postalOrZipCode:fields.postalOrZipCode,countryCode:fields.countryCode}};
+ const fingerprint=JSON.stringify(order);
+ if(checkoutAttempt?.fingerprint!==fingerprint)checkoutAttempt={id:crypto.randomUUID(),fingerprint};
+ try{
+  const response=await fetch('/api/checkout/session',{method:'POST',headers:{'Content-Type':'application/json','X-Portrait-Token':printSource.token},body:JSON.stringify({...order,id:checkoutAttempt.id})});
+  const data=await response.json();if(!response.ok)throw Error(data.message||'Die Zahlung konnte nicht vorbereitet werden.');
+  const target=new URL(data.url);if(target.origin!=='https://checkout.stripe.com')throw Error('Ungültige Zahlungsadresse.');
+  sessionStorage.setItem('checkout-'+data.orderId,data.token);
+  location.assign(target.href);
+ }catch(problem){error.textContent=problem.message;button.disabled=false;}
+});
+async function paymentReturn(){
+ const query=new URLSearchParams(location.search),id=query.get('order');
+ if(!['success','cancelled'].includes(query.get('payment'))||!id)return;
+ const token=sessionStorage.getItem('checkout-'+id);
+ if(query.get('payment')==='cancelled'){showInfo('Zahlung abgebrochen','Es wurde keine Bestellung als bezahlt bestätigt. Du kannst deinen Einkauf erneut beginnen.');return;}
+ if(!token){showInfo('Zahlung prüfen','Bitte prüfe deine Zahlungsbestätigung. Bei Rückfragen gib deine Bestellreferenz '+id+' an.');return;}
+ try{const response=await fetch('/api/checkout/'+encodeURIComponent(id),{headers:{'X-Checkout-Token':token}});const data=await response.json();if(!response.ok)throw Error();
+ showInfo(data.paid?'Vielen Dank für deine Bestellung!':'Zahlung wird geprüft',data.paid?'Deine Zahlung wurde bestätigt und deine Bestellung gespeichert. Bestellreferenz: '+id:'Die Zahlungsbestätigung steht noch aus. Bitte lade die Seite später erneut.');
+ }catch{showInfo('Zahlungsstatus derzeit nicht verfügbar','Bitte versuche es später erneut. Bestellreferenz: '+id);}
+}
+paymentReturn();

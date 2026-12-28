@@ -57,3 +57,22 @@ Test mit node --test test/mai.test.mjs ohne echte Azure-Kosten. Danach mit eigen
 Anbieterentscheidung: Direkte Microsoft-Foundry-Anbindung für **MAI-Image-2.7**, ohne Flash oder automatischen Modellwechsel. Die Datei `mai.env.example` enthält ausschließlich leere Konfigurationsvorlagen. Das Deployment muss diesem Modell zugeordnet sein; der Deploymentname ist kein universeller Modell-Identifier. Modell-Zugriff und Billing müssen im Azure-Konto verfügbar sein. Ohne Key, Ressourcen-Endpoint und Deployment bleibt die Generierung deaktiviert.
 
 Das vom Anbieter gelieferte PNG wird auf Decodierbarkeit geprüft und anschließend byteidentisch für Vorschau und Druck übernommen; auch beim ersten Empfang findet keine PNG-Neukodierung statt. Ein echter MAI-End-to-End-Test steht bis zur Hinterlegung der Zugangsdaten aus.
+
+
+## Stripe Checkout
+
+Stripe Checkout ist serverseitig angebunden. Laufzeitvariablen in Coolify:
+
+```
+STRIPE_ENABLED=false
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+```
+
+Das geöffnete Konto ist DuoDev (`acct_1UI5oAGDpJPPs2l0`). Ein separater, eingeschränkter Schlüssel für Pfotenportrait soll Checkout Sessions erstellen und lesen können. Der Webhook ist `PUBLIC_BASE_URL/api/webhooks/stripe`; Ereignisse: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`. API-Key und Webhook-Signaturgeheimnis ausschließlich als Laufzeit-Secrets hinterlegen. Erst nach gültiger Konfiguration `STRIPE_ENABLED=true` setzen. Es wird kein veröffentlichbarer Schlüssel im Frontend benötigt.
+
+Nach Erstellung und Vormerkung eines signierten MAI-Motivs erscheint „Zur Kasse“. Name, E-Mail und Lieferadresse werden an den eigenen Server übermittelt. Der Server ermittelt Produktpreis aus der Preisliste und den Standardversand aus dem Lieferantenangebot; beide enthalten die vereinbarten 20 % Umsatzsteuer. Stripe zeigt die Gesamtsumme vor der Zahlung an. Es gibt keine clientseitige Preisübernahme und keine gespeicherten Kartendaten im Shop.
+
+Eine Zahlung wird ausschließlich nach Signaturprüfung und/oder serverseitigem Abruf der Checkout Session bestätigt. Bestellreferenz, Stripe Session, Gesamtbetrag, Währung und Test-/Live-Modus müssen übereinstimmen. Webhook-Wiederholungen sind unschädlich. Die Bestellung wird dauerhaft in SQLite gespeichert; das Druckmotiv wird beim Checkout für 30 Tage aufbewahrt. Neue Checkout-Versuche mit geändertem Inhalt erhalten eine neue Referenz.
+
+**Produktion bleibt separat:** `GET /api/admin/checkouts` listet Zahlungen. `POST /api/admin/checkouts/:id/prepare` erstellt für eine als bezahlt gespeicherte Bestellung einen Lieferantenentwurf. Die bestehende geschützte Produktionsfreigabe bleibt erforderlich; ein Zahlungseingang löst keine kostenpflichtige Produktion aus. Der automatische Versandablauf und Bestell-E-Mails sind noch nicht Teil dieser Zahlungsintegration. Vor Shopstart echte Testzahlungen, fehlgeschlagene Zahlungen, Webhook-Zustellung und operative Bearbeitung bezahlter Bestellungen prüfen.
