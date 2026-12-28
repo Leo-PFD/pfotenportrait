@@ -53,3 +53,7 @@ Standardmäßig 20 Azure-Versuche pro UTC-Tag für den gesamten Shop inklusive f
 
 Test mit node --test test/mai.test.mjs ohne echte Azure-Kosten. Danach mit eigenem Testfoto den neuen Button, Motivtreue und Bildausschnitt in allen Druckgrößen kontrollieren.
 [Microsoft-Dokumentation](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-mai-image)
+
+Anbieterentscheidung: Direkte Microsoft-Foundry-Anbindung für **MAI-Image-2.7**, ohne Flash oder automatischen Modellwechsel. Die Datei `mai.env.example` enthält ausschließlich leere Konfigurationsvorlagen. Das Deployment muss diesem Modell zugeordnet sein; der Deploymentname ist kein universeller Modell-Identifier. Modell-Zugriff und Billing müssen im Azure-Konto verfügbar sein. Ohne Key, Ressourcen-Endpoint und Deployment bleibt die Generierung deaktiviert.
+
+Das vom Anbieter gelieferte PNG wird auf Decodierbarkeit geprüft und anschließend byteidentisch für Vorschau und Druck übernommen; auch beim ersten Empfang findet keine PNG-Neukodierung statt. Ein echter MAI-End-to-End-Test steht bis zur Hinterlegung der Zugangsdaten aus.

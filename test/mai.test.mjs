@@ -12,7 +12,7 @@ test('MAI preview: disabled, validation, multipart edit, errors and persistent l
   const env={ADMIN_TOKEN:"test-only",PUBLIC_BASE_URL:"https://shop.example",DATA_DIR:dir,MAI_ENDPOINT:'https://demo.services.ai.azure.com/',MAI_DEPLOYMENT:'portrait',MAI_API_KEY:'fake',MAI_DAILY_LIMIT:'2'};
   const image=sharp({create:{width:80,height:120,channels:3,background:'red'}});
   const webp=await image.clone().webp().toBuffer();
-  const png=await image.png().toBuffer();
+  const png=await image.png({compressionLevel:0}).toBuffer();
   let calls=0;
   async function maiFetch(url, options){
     calls++;
