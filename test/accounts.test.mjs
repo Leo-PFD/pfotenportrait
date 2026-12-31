@@ -71,3 +71,27 @@ test('checkout ownership, saved art and guest claims cannot be obtained by match
  const row=payments.row(order.id),session=sessions.get(row.session_id);session.status='complete';session.payment_status='paid';
  const detail=await (await request('/api/account/orders/'+order.id,{cookie:anna.cookie})).json();assert.equal(detail.paid,true);assert.equal(detail.quote.totalGrossCents,5390);
 });
+
+test('guests pay without creating an account; optional signup copies only verified paid-order data',async t=>{
+ const {store,payments,request,env,sessions}=await fixture(t);
+ const png=await sharp({create:{width:80,height:120,channels:3,background:'blue'}}).png().toBuffer(),art=randomUUID(),expires=Math.floor(Date.now()/1000)+3600;
+ const proof=[art,expires,signAsset('mai:'+art+':'+createHash('sha256').update(png).digest('hex'),expires,env.ADMIN_TOKEN)].join('.');
+ store.saveArtwork(art,{width:80,height:120,source:'mai'});store.db.prepare('INSERT INTO portraits VALUES(?,?,?)').run(art,Date.now()+3600000,png);
+ const order={id:randomUUID(),artworkId:art,variantId:'GLOBAL-CAN-12X16',name:'Gast Käufer',email:'guest@example.com',address:{line1:'Gastgasse 7',townOrCity:'Graz',postalOrZipCode:'8010',countryCode:'AT'}};
+ const response=await request('/api/checkout/session',{method:'POST',data:order,headers:{'X-Portrait-Token':proof}});
+ assert.equal(response.status,201);const checkout=await response.json();
+ assert.equal(store.db.prepare('SELECT count(*) AS n FROM customers').get().n,0);assert.equal(payments.row(order.id).user_id,null);
+ const signup={orderId:order.id,token:checkout.token,password:'guest optional password',consent:true,name:'Forged name',email:'forged@example.com',address:{line1:'Forged'}};
+ const register=data=>request('/api/auth/register-after-purchase',{method:'POST',data});
+ assert.equal((await register({...signup,token:'forged'})).status,403);
+ assert.equal((await register(signup)).status,409);
+ assert.equal(store.db.prepare('SELECT count(*) AS n FROM customers').get().n,0);
+ const session=sessions.get(payments.row(order.id).session_id);session.status='complete';session.payment_status='paid';
+ const created=await register(signup);assert.equal(created.status,201);const account=await created.json();
+ assert.equal(account.user.name,order.name);assert.equal(account.user.email,order.email);assert.equal(account.user.address.line1,order.address.line1);
+ assert.equal(payments.row(order.id).user_id,account.user.id);assert.ok(account.recoveryCode);
+ const cookie=created.headers.get('set-cookie').split(';')[0];
+ const orders=await (await request('/api/account/orders',{cookie})).json();assert.equal(orders.orders.length,1);assert.equal(orders.orders[0].paid,true);assert.equal(orders.orders[0].accountSaved,true);
+ const artworks=await (await request('/api/account/artworks',{cookie})).json();assert.equal(artworks.artworks[0].id,art);
+ assert.equal((await register(signup)).status,409);assert.equal(store.db.prepare('SELECT count(*) AS n FROM customers').get().n,1);
+});

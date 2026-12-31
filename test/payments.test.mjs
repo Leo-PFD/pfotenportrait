@@ -37,6 +37,7 @@ test('Stripe Checkout uses server prices, bound artwork, idempotency and verifie
  assert.equal(params.line_items[0].price_data.unit_amount,4790);
  assert.equal(params.shipping_options[0].shipping_rate_data.fixed_amount.amount,600);
  assert.equal(params.customer_email,'demo@example.com');
+ assert.equal(params.billing_address_collection,'auto');
  assert.equal((await post()).status,201);assert.equal(creates,1);
  assert.equal((await post({...input,email:'other@example.com'})).status,409);
  const get=token=>fetch(base+'/api/checkout/'+input.id,{headers:{'X-Checkout-Token':token}});

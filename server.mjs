@@ -56,6 +56,14 @@ export function createApp({env=process.env,maiFetch,stripe,client=new Suppliers(
         if(path.startsWith('/api/auth/')&&req.method==='POST'){
           if(!String(req.headers['content-type']||'').startsWith('application/json'))throw new ApiError('JSON erwartet.',415);
           const input=parse(await body(req,10000));
+          if(path==='/api/auth/register-after-purchase'){
+            accounts.checkWrite(req);
+            const order=await payments.paidGuestOrder(input.orderId,input.token),recipient=order.payload.recipient;
+            const result=await accounts.register(req,res,{name:recipient.name,email:recipient.email,password:input.password,consent:input.consent,remember:false});
+            store.db.exec('BEGIN IMMEDIATE');
+            try{payments.claim(result.user.id,order.id,input.token);accounts.saveAddress(result.user.id,recipient.address);accounts.saveArtwork(result.user.id,order.payload.artworkId);store.db.exec('COMMIT');}catch(error){store.db.exec('ROLLBACK');throw error;}
+            return json(res,201,{...result,user:accounts.user(result.user.id)});
+          }
           if(path==='/api/auth/register')return json(res,201,await accounts.register(req,res,input));
           if(path==='/api/auth/login')return json(res,200,await accounts.login(req,res,input));
           if(path==='/api/auth/recover')return json(res,200,await accounts.recover(req,res,input));
